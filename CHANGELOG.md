@@ -2,7 +2,7 @@
 
 To update, see [Update](README.md#update) in the README.
 
-## Unreleased
+## 1.2.2 (15 December 2026)
 
 - When an agent asks to push, publish, deploy, merge, delete or similar, the page now tells you to type your yes in its terminal tab and hides the buttons that say yes. Claude Code doesn't count a message from this page as your approval for such steps.
 - **Keyboard:** Board cards open with the keyboard, the focus stays where it was when the page refreshes, Escape closes a chat from anywhere in it, and after an answer you can type straight away.
