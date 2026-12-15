@@ -21,7 +21,11 @@ Sessions are grouped by project. Each project gets its own floor.
 ## What you get
 
 - **The office:** live, updated every 3 seconds. Click anyone to see their task, their last message, your last request, the tokens they used and the `claude --resume` command for that session.
-- **Needs you:** every session that asked you something, with its questions and its recommendation when it gave one. Once you answer, or press **Hide this**, the question stays away until that session says something new. Free sessions are in their own closed list below, so you can give them a new task or ask them to help a busy one.
+- **Needs you:** at the top of the page, every agent that asked you something, with its recommendation when it gave one. Agents that stopped on an error are there too, with a **Try again** button. Once you answer, or press **Hide this**, the card stays away until that agent says something new.
+- **Names:** press **Rename** to give an agent a name you'll recognise. Its terminal tab gets the same name (macOS and Linux).
+- **Find and filter:** press `/` to search, or click "working", "need you" or "free" to show only those.
+- **Notify me:** a desktop notification when an agent asks you something or stops, and the number waiting in the browser tab's title.
+- **Today:** the office building at night. Each agent is a row of windows, one for every half hour, lit when it worked and brighter when it used more tokens.
 - **Board:** working now, waiting for you, free and done today, plus your own to-do list.
 - **Project log (optional):** reads one section of a Markdown hand-off file and shows each entry as done, live, blocked, next or waiting on you.
 - **Token counts:** today and over the whole task, for each session and its helpers. Cached re-reads are counted separately.
@@ -65,6 +69,8 @@ Each one copies the app to `~/.agent-office/app` (on Windows `%USERPROFILE%\.age
 
 On Linux without systemd, run `python3 server.py` in tmux or screen instead.
 
+**Terminal tab names in VS Code:** VS Code shows the name of the running program by default. To see your names instead, add `"terminal.integrated.tabs.title": "${sequence}"` to your VS Code settings.
+
 ## Settings
 
 Copy `config.example.json` to `config.json` (`start.sh` does this for you) and edit it:
@@ -81,7 +87,7 @@ Copy `config.example.json` to `config.json` (`start.sh` does this for you) and e
 
 ## Answering an agent from the page (optional)
 
-On the Needs you tab you can answer with one click, for example "Go with recommendation", "Yes, go ahead" or your own text. You can also give a free agent a task or a to-do.
+You can answer with one click, for example "Go with recommendation" or "Yes, go ahead", or type your own text (Cmd+Enter or Ctrl+Enter sends it). Click anyone in the office to message them or give them one of your to-dos.
 
 Agents run in their own terminals, and a web page can't type into them. So each answer is delivered by a short `claude -p` run. It uses Claude Code's messaging between sessions (the `SendMessage` tool) to pass your text to that session.
 

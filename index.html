@@ -14,17 +14,50 @@
 html,body{margin:0;background:var(--night);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
 header{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;padding:18px 24px 10px}
 h1{margin:0;font-size:26px;letter-spacing:.5px}
-.stats{display:flex;gap:18px;color:var(--dim)}
+.stats{display:flex;gap:6px;color:var(--dim);flex-wrap:wrap;align-items:baseline}
 .stats b{color:var(--ink);font-size:18px}
+.stats button{background:transparent;border:2px solid transparent;color:var(--dim);font:inherit;padding:4px 10px;cursor:pointer}
+.stats button:hover{border-color:var(--line)}
+.stats button[aria-pressed=true]{border-color:var(--lamp);color:var(--ink)}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center}
+.tools input{width:190px;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:6px 10px;font:inherit;font-size:14px}
+.tools button,aside .plain{background:transparent;border:2px solid var(--line);color:var(--ink);padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
+.tools button[aria-pressed=true]{border-color:var(--busy);color:var(--busy)}
+aside .plain{padding:2px 8px;font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#asks{padding:0 24px 16px}
+#asks h2{font-size:18px;margin:2px 0 10px}
+#asks .calm{color:var(--dim);margin:0}
+aside .head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+aside form.name{display:flex;gap:6px;margin:0 0 8px}
+aside form.name input{flex:1;min-width:0;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:5px 8px;font:inherit}
+aside .now{margin:10px 0;font-size:16px}
+aside .tell{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+aside details{margin-top:14px}
+aside summary{cursor:pointer;color:var(--dim)}
+.day{background:#120f1e;border:3px solid #120f1e;overflow-x:auto}
+.day .facade{min-width:900px;background:var(--wall);padding:14px 16px 10px;border-top:8px solid #6b3f2a}
+.day .r{display:grid;grid-template-columns:190px repeat(48,minmax(0,1fr)) 64px;gap:3px;align-items:center;margin-bottom:6px}
+.day .r button{grid-column:1;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:3px 4px 3px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day .r button:hover{color:var(--lamp)}
+.day i{display:block;height:22px;background:#241e36;border-bottom:2px solid #6b3f2a}
+.day i.l1{background:#80643f}.day i.l2{background:#c9974f}.day i.l3{background:var(--lamp);box-shadow:0 0 8px #ffc46b88}
+.day i.later{background:transparent;border-bottom-color:#4b4168}
+.day i.now{outline:2px solid var(--ink);outline-offset:1px}
+.day .tok{text-align:right;font-size:13px;color:var(--dim)}
+.day .hrs{font-size:12px;color:var(--dim);margin:0}
+.key{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:13px;margin:10px 0 0}
+.key i{display:inline-block;width:12px;height:14px;margin-right:6px;vertical-align:-2px;background:#241e36}
+.key .l1{background:#80643f}.key .l3{background:var(--lamp)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:1px}
-.clock{margin-left:auto;color:var(--dim)}
+.clock{color:var(--dim)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 24px 24px}
 @media (max-width:980px){main{grid-template-columns:1fr}}
 #officeWrap{position:relative;overflow:auto;border:3px solid #120f1e;background:#120f1e;max-height:72vh}
 canvas{display:block;image-rendering:pixelated;cursor:pointer}
-.bubble{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:#2a2238;font-size:12px;line-height:1.25;padding:5px 8px;max-width:190px;border:2px solid #2a2238;box-shadow:3px 3px 0 #120f1e;pointer-events:none;white-space:normal}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:#2a2238;font-size:12px;line-height:1.25;padding:5px 8px;width:max-content;max-width:190px;border:2px solid #2a2238;box-shadow:3px 3px 0 #120f1e;pointer-events:none;white-space:normal}
 .bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-4px;border:4px solid transparent;border-top-color:#2a2238}
-.bubble.wait{background:var(--wait)}
+.bubble.wait{background:var(--wait)}.bubble.stop{background:var(--blocked)}.bubble.done{background:var(--busy)}
 aside{background:var(--card);border:3px solid #120f1e;padding:16px;min-height:200px;max-height:72vh;overflow:auto}
 aside h2{margin:0 0 2px;font-size:20px}
 aside .sub{color:var(--dim);margin-bottom:12px}
@@ -38,7 +71,7 @@ section.board{padding:0 24px 24px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs button{background:transparent;color:var(--dim);border:2px solid var(--line);padding:6px 14px;font:inherit;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--night);border-color:var(--ink)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 .cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 @media (max-width:980px){.cols{grid-template-columns:1fr 1fr}}
 @media (max-width:600px){.cols{grid-template-columns:1fr}}
@@ -66,11 +99,12 @@ form.add button,.todo button{background:var(--ink);border:0;color:var(--night);f
 .chips button[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
 .card{background:var(--card);border-left:4px solid var(--c);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.card h4{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px;cursor:pointer}
-.card h4 span{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
+.card h4{margin:0;font-size:16px;cursor:pointer}
+.card .sub{color:var(--dim);font-size:13px;margin-top:-6px}
 .card .q{font-size:15px}
 .card .q li{margin:3px 0}
 .card ul{margin:0;padding-left:18px}
+.cards .card{max-width:640px}
 .rec{background:#33405a;padding:8px 10px;font-size:14px}
 .rec b{color:var(--busy)}
 .norec{color:var(--dim);font-size:13px}
@@ -88,25 +122,33 @@ form.add button,.todo button{background:var(--ink);border:0;color:var(--night);f
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--night);padding:8px 14px;border:2px solid #120f1e;box-shadow:3px 3px 0 #120f1e;display:none;gap:12px;align-items:center}
 .toast button{background:var(--night);color:var(--ink);border:0;padding:3px 10px;font:inherit;cursor:pointer}
 .offline{color:var(--blocked)}
+@media (max-width:980px){#officeWrap{max-height:52vh}aside{max-height:none}.tools{margin-left:0;flex-wrap:wrap}}
+@media (max-width:600px){header,main,#asks,section.board{padding-left:12px;padding-right:12px}.cards{grid-template-columns:1fr}.tools input{width:150px}}
 </style>
 </head>
 <body>
 <header>
   <h1>Agent Office</h1>
   <div class="stats" id="stats"></div>
-  <div class="clock" id="clock"></div>
+  <div class="tools">
+    <input id="find" type="search" list="agentNames" placeholder="Find an agent" aria-label="Find an agent"><datalist id="agentNames"></datalist>
+    <button id="notify" aria-pressed="false">Notify me</button>
+    <div class="clock" id="clock"></div>
+  </div>
 </header>
+<div id="live" class="sr" role="status" aria-atomic="true"></div>
+<section id="asks" aria-label="Needs you"></section>
 <main>
   <div id="officeWrap"><canvas id="c" aria-label="Pixel office showing each Claude agent at a desk"></canvas></div>
   <aside id="panel"><h2>Pick an agent</h2><div class="sub">Click anyone in the office to see what they're doing.</div></aside>
 </main>
 <section class="board">
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="inbox">Needs you <span id="inboxCount"></span></button>
+    <button role="tab" aria-selected="true" data-tab="day">Today</button>
     <button role="tab" aria-selected="false" data-tab="board">Board</button>
     <button role="tab" aria-selected="false" data-tab="log">Project log</button>
   </div>
-  <div id="inbox"></div>
+  <div id="day"></div>
   <div id="board" hidden></div>
   <div id="log" class="log" hidden></div>
 </section>
@@ -143,6 +185,8 @@ function buildLayout(){
   if(cv.width!==W*SCALE||cv.height!==H*SCALE){cv.width=W*SCALE;cv.height=H*SCALE;cv.style.width=W*SCALE+"px";cv.style.height=H*SCALE+"px";}
   return{W,H};
 }
+
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------- drawing
 function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -208,7 +252,7 @@ function drawAgent(a,x,yb){ // yb = floor top line
   running.forEach((s,i)=>{const H=look(s.id),sx=x+50+i*5- (i?0:0),hop=((tick>>2)+i)%4===0?1:0;
     R(sx,fy-12-hop,4,7,H.shirt);R(sx,fy-17-hop,4,4,H.skin);R(sx,fy-18-hop,4,1,H.hair);R(sx,fy-5,1,5,"#3a3a52");R(sx+3,fy-5,1,5,"#3a3a52")});
   // name plate on the desk front
-  const nm=a.name.length>13?a.name.slice(0,12):a.name;R(x+20,fy-12,0,0,"");
+  const nm=label(a).slice(0,13).trim();R(x+20,fy-12,0,0,"");
   ptext(x+8,fy+3- FLOOR_H+FLOOR_H,"","#000");
   const pw=ptw(nm)+4, px=Math.max(x+1,x+34-pw/2);
   R(px,fy-8,pw,7,sel?"#ffc46b":"#241e36");ptext(px+2,fy-7,nm,sel?"#241e36":"#f4e9d8");
@@ -222,7 +266,7 @@ function drawAgent(a,x,yb){ // yb = floor top line
 const SPR={ready:false,img:{},box:{}}, BANDS=[[0,222,203,"office.jpeg"],[222,421,398,"office.jpeg"],[421,640,605,"office.jpeg"]], ROOF=[140,428,401,"roof.jpeg"]; // [top, bottom, floor line] in office.jpeg
 const PEOPLE=[1,2,3,4,5,6];
 function loadSprites(){
-  const names=["office.jpeg","roof.jpeg","desk.png"];PEOPLE.forEach(n=>["work","sip","stand","walk"].forEach(k=>names.push(`p${n}-${k}.png`)));
+  const names=S.art||[];if(!names.length||SPR.asked)return;SPR.asked=true;
   let left=names.length;
   names.forEach(n=>{const im=new Image();im.onload=()=>{SPR.img[n]=im;if(n.endsWith(".png"))SPR.box[n]=bbox(im);if(--left===0)SPR.ready=!!SPR.img["office.jpeg"]};
     im.onerror=()=>{if(--left===0)SPR.ready=!!SPR.img["office.jpeg"]};im.src="/sprites/"+n;});
@@ -231,7 +275,9 @@ function bbox(im){const c=document.createElement("canvas");c.width=im.width;c.he
   const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   return{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
-function sp(person,pose){const order={work:["work"],sip:["sip","work"],stand:["stand","walk","sip","work"],walk:["walk","stand","work"]}[pose];
+// optional artwork: office-day.jpeg and roof-day.jpeg replace the night pictures between 7:00 and 18:00
+const bg=n=>{const h=new Date().getHours();return(h>=7&&h<18&&SPR.img[n.replace(".jpeg","-day.jpeg")])||SPR.img[n]};
+function sp(person,pose){const order={ask:["ask","stand","walk","sip","work"],cheer:["cheer","walk","stand","work"],work:["work"],sip:["sip","work"],stand:["stand","walk","sip","work"],walk:["walk","stand","work"]}[pose];
   for(const k of order){const n=`p${person}-${k}.png`;if(SPR.img[n])return n}return null}
 function drawSprite(name,cx,floor,k,flip){const im=SPR.img[name],b=SPR.box[name];if(!im)return null;
   const w=b.w*k,h=b.h*k;ctx.save();if(flip){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0)}
@@ -244,7 +290,7 @@ function drawSpriteOffice(){
   const W=wrap.clientWidth-6,dpr=window.devicePixelRatio||1,perRow=Math.max(3,Math.min(8,Math.floor(W/165)));
   const floors={};S.agents.forEach(a=>(floors[a.project]=floors[a.project]||[]).push(a));
   const rows=[];Object.keys(floors).sort((a,b)=>floors[b].length-floors[a].length).forEach(n=>{const l=floors[n];for(let i=0;i<l.length;i+=perRow)rows.push({name:n,agents:l.slice(i,i+perRow),first:i===0})});
-  const off=SPR.img["office.jpeg"],OW=off.width/1493;let y=0;
+  let y=0;
   // each floor = the wall from the artwork + a deeper wooden floor in front of it, so desks stand ON the floor
   rows.forEach((r,i)=>{const b=i===0&&SPR.img["roof.jpeg"]?ROOF:SPR.img["roof.jpeg"]?BANDS[1+(i-1)%2]:BANDS[i%3];r.band=b;r.y=y;r.wallH=W*(b[2]-b[0])/1493;r.top=b===ROOF?W*(b[2]-b[0]-215)/1493:0;r.depth=Math.max(64,r.wallH*.36);
     r.base=y+r.wallH;r.h=r.wallH+r.depth;r.floor=r.base+r.depth*.62;y+=r.h});
@@ -253,7 +299,7 @@ function drawSpriteOffice(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
   ctx.fillStyle="#120f1e";ctx.fillRect(0,0,W,H);bubbles=[];
   const slot=W/perRow, refH=(SPR.box["p1-work.png"]||{h:300}).h;
-  rows.forEach(r=>{const b=r.band,off=SPR.img[b[3]],OW=off.width/1493;
+  rows.forEach(r=>{const b=r.band,off=bg(b[3]),OW=off.width/1493;
     ctx.drawImage(off,0,b[0]*OW,1493*OW,(b[2]-b[0])*OW,0,r.y,W,r.wallH);                 // wall
     ctx.drawImage(off,0,(b[2]+2)*OW,1493*OW,(b[1]-b[2]-4)*OW,0,r.base,W,r.depth);        // planks stretched into a floor
     const g=ctx.createLinearGradient(0,r.base,0,r.base+r.depth);g.addColorStop(0,"rgba(20,12,30,.55)");g.addColorStop(.35,"rgba(20,12,30,.12)");g.addColorStop(1,"rgba(20,12,30,.30)");
@@ -264,25 +310,30 @@ function drawSpriteOffice(){
     const k=(r.wallH-r.top)*0.50/refH;
     const shadow=(x,w)=>{ctx.fillStyle="rgba(10,6,16,.35)";ctx.beginPath();ctx.ellipse(x,r.floor,w/2,Math.max(4,w*.07),0,0,7);ctx.fill()};
     r.agents.forEach((a,i)=>{const cx=slot*(i+.5),person=PEOPLE[hash(a.id)%PEOPLE.length],[st]=statusOf(a),sel=selected===a.id;
-      const hasQ=!!(a.ask&&a.ask.questions.length);
+      const hasQ=asking(a)||!!a.stopped,lit=inSpot(a),cheer=justDone(a);ctx.globalAlpha=lit?1:.2;
       // thinking = coffee at desk, tool = typing, question = standing with coffee, nothing to do = walking
-      const pose=a.status==="busy"?(a.activity?"work":"sip"):hasQ?"stand":"walk", away=pose==="stand"||pose==="walk";
+      const pose=a.status==="busy"?(a.activity?"work":"sip"):hasQ?"ask":cheer?"cheer":"walk", away=a.status!=="busy";
       shadow(cx+slot*.04,slot*.62);
       if(away&&SPR.img["desk.png"])drawSprite("desk.png",cx+slot*.08,r.floor+2,k,false);
       let x=away?cx-slot*.3:cx,flip=false;
-      if(pose==="walk"){const ph=((tick+hash(a.id)%400)%400)/400,tri=ph<.5?ph*2:2-ph*2;x=cx-slot*.32+tri*slot*.64;flip=ph>=.5}
+      if(pose==="walk"||pose==="cheer"&&!SPR.img[`p${person}-cheer.png`]){const ph=((tick+hash(a.id)%400)%400)/400,tri=ph<.5?ph*2:2-ph*2;x=cx-slot*.32+tri*slot*.64;flip=ph>=.5}
       const name=sp(person,pose),bob=pose==="walk"&&tick%6<3?1:0;
-      const d=name?drawSprite(name,x,r.floor+2-bob,k*(pose==="walk"||pose==="stand"?0.84:1),flip):null;
+      const d=name?drawSprite(name,x,r.floor+2-bob,k*(away?0.84:1),flip):null;
       // helpers (running subagents) as small people beside the desk
       (a.subagents||[]).filter(s=>!s.finished).slice(0,2).forEach((s,j)=>{const hp=PEOPLE[hash(s.id)%6],hn=sp(hp,"walk");if(hn)drawSprite(hn,cx+slot*.38-j*14,r.floor+4,k*.55,j%2===1)});
-      const top=d?d.top:r.floor-80, hx=pose==="walk"||pose==="stand"?x:cx-slot*.12;
-      if(hasQ){if((tick>>3)%2){ctx.fillStyle="#ffd45c";ctx.fillRect(hx-3,top-20,6,11);ctx.fillRect(hx-3,top-6,6,4)}}
+      const top=d?d.top:r.floor-80, hx=away?x:cx-slot*.12;
+      if(hasQ){if(still||(tick>>3)%2){ctx.fillStyle=a.stopped?"#ff7a7a":"#ffd45c";ctx.fillRect(hx-3,top-20,6,11);ctx.fillRect(hx-3,top-6,6,4)}}
       if(st==="Asleep"||st==="Quiet for days"){ctx.save();ctx.translate(hx+8+(tick>>3)%3*3,top-14-(tick>>3)%3*3);ctx.scale(2,2);ptext(0,0,"Z","#8aa0d8");ctx.restore()}
-      plaque(cx,r.floor+6,(a.name.length>12?a.name.slice(0,11):a.name)+(a.tokens?" "+fmtTok(a.tokens.today):""),sel);
+      const room=Math.max(6,Math.floor((slot-18)/8)),nm=label(a);plaque(cx,r.floor+6,nm.length>room?nm.slice(0,room-1).trim()+".":nm,sel);ctx.globalAlpha=1;
 
       a._box={x:cx-slot/2,y:r.y,w:slot,h:r.h};
-      if(a.status==="busy")bubbles.push({x:hx,y:top-6,text:a.activity||"Thinking…",cls:"",px:1});
-      else if(sel)bubbles.push({x:hx,y:top-22,text:pose==="walk"?"Free for a new task":"Waiting for you",cls:"wait",px:1});
+      const say=(text,cls,y)=>bubbles.push({x:hx,y,text,cls,px:1,max:Math.min(190,slot-8)});
+      if(!lit);
+      else if(a.status==="busy")say(a.activity||"Thinking…","",top-6);
+      else if(a.stopped)say("Stopped by an error","stop",top-24);
+      else if(hasQ)say("Has a question for you","wait",top-24);
+      else if(cheer)say("Just finished","done",top-8);
+      else if(sel)say("Free for a new task","",top-8);
     })});
   renderBubbles();
 }
@@ -304,43 +355,72 @@ function draw(){
 const wrap=document.getElementById("officeWrap");
 function renderBubbles(){
   wrap.querySelectorAll(".bubble").forEach(b=>b.remove());
-  bubbles.forEach(b=>{const d=document.createElement("div");d.className="bubble "+b.cls;d.textContent=b.text;const u=b.px?1:SCALE;d.style.left=b.x*u+"px";d.style.top=b.y*u+"px";wrap.appendChild(d)});
+  bubbles.forEach(b=>{const d=document.createElement("div");d.className="bubble "+b.cls;d.textContent=b.text;const u=b.px?1:SCALE;if(b.max)d.style.maxWidth=b.max+"px";const half=Math.min(b.max||190,b.text.length*6.6+20)/2;d.style.left=Math.max(half+4,Math.min(wrap.scrollWidth-half-4,b.x*u))+"px";d.style.top=b.y*u+"px";wrap.appendChild(d)});
 }
 
 // ---------------------------------------------------------------- interaction
 cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/unit,y=(e.clientY-r.top)/unit;
   const a=S.agents.find(a=>a._box&&x>=a._box.x&&x<a._box.x+a._box.w&&y>=a._box.y&&y<a._box.y+a._box.h);if(a)select(a.id)});
-function select(id){selected=id;renderPanel();draw();const a=S.agents.find(a=>a.id===id);if(a&&a._box)wrap.scrollTo({top:a._box.y*unit-40,behavior:"smooth"})}
+function select(id){selected=id;renaming=false;renderPanel(true);draw();const a=S.agents.find(a=>a.id===id);if(a&&a._box)wrap.scrollTo({top:a._box.y*unit-40,behavior:"smooth"})}
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago=t=>{if(!t)return"–";const s=S.now-t;if(s<60)return"just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return Math.round(s/86400)+" d ago"};
-function statusOf(a){if(a.status==="busy")return[a.activity?"Working":"Thinking","var(--busy)"];if(a.ask&&a.ask.questions.length)return["Waiting for you","var(--wait)"];const m=(S.now-(a.lastWrite||a.updatedAt))/60;return m>1440?["Quiet for days","var(--blocked)"]:m>90?["Asleep","var(--sleep)"]:["Free","#7fd7e8"]}
+const label=a=>a.nick||a.name;
+const asking=a=>!!(a.ask&&a.ask.questions.length);
+const groupOf=a=>a.status==="busy"?"busy":asking(a)||a.stopped?"wait":"free";
+const justDone=a=>groupOf(a)==="free"&&S.now-(a.lastWrite||0)<180;
+// the spotlight: a status button or the search box dims everyone else in the office
+let spot=null,find="";
+const matches=a=>!find||[a.nick,a.name,a.title,a.project,a.activity].join(" ").toLowerCase().includes(find);
+const inSpot=a=>(!spot||groupOf(a)===spot)&&matches(a);
+function statusOf(a){if(a.status==="busy")return[a.activity?"Working":"Thinking","var(--busy)"];if(a.stopped)return["Stopped","var(--blocked)"];if(a.ask&&a.ask.questions.length)return["Waiting for you","var(--wait)"];const m=(S.now-(a.lastWrite||a.updatedAt))/60;return m>1440?["Quiet for days","var(--blocked)"]:m>90?["Asleep","var(--sleep)"]:["Free","#7fd7e8"]}
 
-function renderPanel(){
+let panelSig="",renaming=false,moreOpen=false;
+const typingIn=el=>el.contains(document.activeElement)&&["TEXTAREA","INPUT","SELECT"].includes(document.activeElement.tagName);
+function renderPanel(force){
   const p=document.getElementById("panel"),a=S.agents.find(a=>a.id===selected);
-  if(!a){p.innerHTML='<h2>Pick an agent</h2><div class="sub">Click anyone in the office to see what they\'re doing.</div>';return}
+  if(!a){panelSig="";p.innerHTML='<h2>Pick an agent</h2><div class="sub">Click anyone in the office to see what they\'re doing.</div>';return}
   const [st,col]=statusOf(a),subs=a.subagents||[],run=subs.filter(s=>!s.finished),done=subs.filter(s=>s.finished);
-  p.innerHTML=`<h2>${esc(a.name)}</h2><div class="sub">${esc(a.title||"")}</div>
+  const todos=(S.tasks||[]).filter(t=>!t.done),others=S.agents.filter(b=>b.id!==a.id&&b.status==="busy");
+  const sig=JSON.stringify([a.id,a.nick,a.title,st,a.activity,a.said,a.prompt,run.length,done.length,todos.length,others.map(b=>b.id),lastSent(a),renaming,Math.floor(S.now/60)]);
+  if(!force&&(sig===panelSig||pressing||typingIn(p)))return;
+  panelSig=sig;
+  p.innerHTML=`${renaming?`<form class="name" id="nameForm"><input id="nameInput" value="${esc(a.nick||"")}" maxlength="60" placeholder="${esc(a.name)}" aria-label="Your name for this agent"><button class="plain">Save name</button></form><div class="sub">Its terminal tab gets this name too. Leave it empty to go back to ${esc(a.name)}.</div>`
+    :`<div class="head"><h2>${esc(label(a))}</h2><button class="plain" id="rename">Rename</button></div><div class="sub">${esc([a.nick?a.name:"",a.title&&a.title!==a.name?a.title:""].filter(Boolean).join(", "))}</div>`}
   <span class="pill" style="background:${col}">${st}</span>
-  <dl>
-   ${a.status==="busy"?`<dt>Doing now</dt><dd>${esc(a.activity||"Thinking")}</dd>`:""}
-   <dt>Last said</dt><dd>${esc(a.said||"–")}</dd>
-   <dt>Your last request</dt><dd>${esc(a.prompt||"–")}</dd>
-   <dt>Tokens (input + output, not counting cached reads)</dt><dd>${a.tokens?`<b>${fmtTok(a.tokens.today)}</b> today · ${fmtTok(a.tokens.work)} whole task · helpers ${fmtTok(a.helperTokens&&a.helperTokens.work)}<br><span style="color:var(--dim);font-size:13px">${fmtTok(a.tokens.out)} written · ${fmtTok(a.tokens.cached)} re-read from cache</span>`:"Counting…"}</dd>
+  <div class="now">${esc(a.status==="busy"?(a.activity||"Thinking"):a.stopped||(a.said||"No message yet"))}</div>
+  ${a.status==="busy"&&a.said?`<dl><dt>Last said</dt><dd>${esc(a.said)}</dd></dl>`:""}
+  <div class="tell">
+    <div class="send"><textarea data-draft="${a.id}" rows="2" placeholder="Message ${esc(label(a))}" aria-label="Message ${esc(label(a))}">${esc(drafts[a.id]||"")}</textarea><button data-act="custom">Send</button></div>
+    <div class="acts"><button data-act="status">Ask for status</button>
+      ${todos.length?`<select data-act="task" aria-label="Give it one of my to-dos"><option value="">Give it a to-do</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select>`:""}
+      ${a.status!=="busy"&&others.length?`<select data-act="help" aria-label="Ask it to help another agent"><option value="">Help another agent</option>${others.map(b=>`<option value="${b.id}">${esc(label(b))}</option>`).join("")}</select>`:""}</div>
+    ${sentLine(a)}
+  </div>
+  <details id="more" ${moreOpen?"open":""}><summary>More about this agent</summary><dl>
+   <dt>Your last request</dt><dd>${esc(a.prompt||"None yet")}</dd>
+   <dt>Tokens (not counting cached reads)</dt><dd>${a.tokens?`<b>${fmtTok(a.tokens.today)}</b> today, ${fmtTok(a.tokens.work)} in total, helpers ${fmtTok(a.helperTokens&&a.helperTokens.work)}`:"Counting…"}</dd>
    <dt>Project</dt><dd>${esc(a.cwd)}</dd>
-   <dt>Started · last activity</dt><dd>${ago(a.startedAt)} · ${ago(a.lastWrite)}</dd>
+   <dt>Started</dt><dd>${ago(a.startedAt)}</dd>
+   <dt>Last activity</dt><dd>${ago(a.lastWrite)}</dd>
    <dt>Helpers today</dt><dd>${run.length} working, ${done.length} finished
-     <ul class="helpers">${run.concat(done).slice(0,10).map(s=>`<li>${s.finished?"✓":"●"} ${esc(s.desc)} <span style="color:var(--dim)">(${esc(s.type)}, ${esc(s.model)})</span></li>`).join("")}</ul></dd>
-   ${a.status!=="busy"?`<dt>Reply</dt><dd><button id="goReply" style="background:var(--busy);border:0;padding:5px 12px;font:inherit;cursor:pointer;color:#1d1a2e;font-weight:600">Answer or give a task</button></dd>`:""}
+     <ul class="helpers">${run.concat(done).slice(0,10).map(s=>`<li>${s.finished?"Finished":"Working"}: ${esc(s.desc)} <span style="color:var(--dim)">(${esc(s.type)}, ${esc(s.model)})</span></li>`).join("")}</ul></dd>
    <dt>Resume in a terminal</dt><dd><code>claude --resume ${esc(a.id)}</code></dd>
-  </dl>`;
-  const g=document.getElementById("goReply");if(g)g.onclick=()=>{document.querySelector('[data-tab="inbox"]').click();const cd=document.querySelector(`.card[data-id="${a.id}"]`);if(cd){const fd=cd.closest("details");if(fd){fd.open=true;freeOpen=true}cd.scrollIntoView({behavior:"smooth",block:"center"});cd.querySelector("textarea")?.focus()}};
+  </dl></details>`;
+  const $=id=>document.getElementById(id);
+  $("more").ontoggle=e=>moreOpen=e.target.open;
+  if($("rename"))$("rename").onclick=()=>{renaming=true;renderPanel(true);$("nameInput").focus()};
+  if($("nameForm")){$("nameForm").onsubmit=async e=>{e.preventDefault();const r=await post("/api/name",{sessionId:a.id,name:$("nameInput").value});if(!r.ok)return toast("Couldn't save the name. Is the monitor running?");
+      const d=await r.json();a.nick=d.nick;renaming=false;renderPanel(true);toast(d.tab?`Saved. Its terminal tab is now “${label(a)}”`:"Name saved")};
+    $("nameInput").onkeydown=e=>{if(e.key==="Escape"){renaming=false;renderPanel(true)}}}
+  wire(p,a);
 }
 
 // ---------------------------------------------------------------- inbox: answer / assign / help
 const drafts={};
 const TEMPL={
   rec:"Go with your recommendation and continue the work.",
+  retry:"You stopped because of an error. Please continue from where you stopped.",
   yes:"Yes, go ahead and continue.",
   no:"No, don't do that. Tell me the alternative you'd pick, with a one-line reason, then wait.",
   askrec:"Before I answer: give me your recommendation for each open question in one or two lines each (which option and why), then wait for my reply.",
@@ -349,10 +429,11 @@ const TEMPL={
   help:(b)=>`You're free, so please help ${b.name}${b.title?` (working on: ${b.title})`:""}. Message it with SendMessage, agree on one part you can take over without editing the same files, then do it and report back to it and me.`};
 function waitMin(a){return (S.now-(a.lastWrite||a.updatedAt))/60}
 function fmtWait(m){return m<60?Math.round(m)+" min":m<1440?Math.round(m/60)+" h":Math.round(m/1440)+" d"}
-async function send(a,text,label){
+const post=(url,body)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});
+async function send(a,text,how){
   if(!text.trim())return;
-  const r=await fetch("/api/send",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify({sessionId:a.id,name:a.name,cwd:a.cwd,text,label})});
-  if(r.ok){const it=await r.json();S.outbox=[it,...(S.outbox||[])];drafts[a.id]="";markSeen(a);toast(`Sending to ${a.name}…`);renderInbox(true)}else toast("Couldn't queue the message. Is the monitor running?");
+  const r=await post("/api/send",{sessionId:a.id,name:a.name,cwd:a.cwd,text,label:how});
+  if(r.ok){const it=await r.json();S.outbox=[it,...(S.outbox||[])];drafts[a.id]="";markSeen(a);toast(`Sending to ${label(a)}…`);document.activeElement?.blur();renderAsks(true);renderPanel(true)}else toast("Couldn't queue the message. Is the monitor running?");
 }
 function lastSent(a){return (S.outbox||[]).find(o=>o.sessionId===a.id)}
 // A question counts as handled once you answer it (or press "Hide this"), until the agent says something new.
@@ -363,69 +444,95 @@ function markSeen(a){seen[a.id]={sig:sigOf(a),at:Date.now()/1000};try{localStora
 function settle(agents){agents.forEach(a=>{const k=seen[a.id],o=lastSent(a);
   const failed=k&&o&&o.status==="failed"&&(o.doneAt||o.created)>=k.at-5;
   if(k&&k.sig===sigOf(a)&&!failed&&a.ask&&!a.ask.dialog)a.ask={...a.ask,questions:[]};
-  if(a.status==="shell"&&!(a.ask&&a.ask.questions.length)){a.status="busy";a.activity="Running a job in the background"}})}
-let freeOpen=false,pressing=false;
+  if(k&&k.sig===sigOf(a)&&!failed)a.stopped=null;
+  if(a.status==="shell"&&!a.stopped&&!(a.ask&&a.ask.questions.length)){a.status="busy";a.activity="Running a job in the background"}})}
+let pressing=false;
 document.addEventListener("pointerdown",()=>pressing=true);
 ["pointerup","pointercancel"].forEach(e=>document.addEventListener(e,()=>setTimeout(()=>pressing=false,50)));
-let inboxSig="";
-function renderInbox(force){
-  const idle=S.agents.filter(a=>a.status!=="busy");
-  const withQ=idle.filter(a=>a.ask&&a.ask.questions.length), free=idle.filter(a=>!(a.ask&&a.ask.questions.length));
-  withQ.sort((x,y)=>waitMin(x)-waitMin(y));free.sort((x,y)=>waitMin(y)-waitMin(x));
-  document.getElementById("inboxCount").textContent=withQ.length?`(${withQ.length})`:"";
-  const busy=S.agents.filter(a=>a.status==="busy");
-  const sig=JSON.stringify([withQ.map(a=>[a.id,sigOf(a)]),idle.map(a=>[a.id,a.lastWrite,a.status]),(S.outbox||[]).slice(0,20).map(o=>[o.id,o.status]),busy.map(b=>b.id),(S.tasks||[]).length]);
-  const el=document.getElementById("inbox");
-  if(!force&&(pressing||sig===inboxSig))return; // a redraw between press and release would lose the click
-  if(!force&&el.contains(document.activeElement)&&document.activeElement.tagName!=="BUTTON")return; // don't yank the box you're typing in
-  inboxSig=sig;
-  const todos=(S.tasks||[]).filter(t=>!t.done);
-  const sentLine=a=>{const o=lastSent(a);if(!o)return"";const cls=o.status==="sent"?"ok":o.status==="failed"?"failed":"";
-    const st={queued:"Queued",sending:"Sending…",sent:"Delivered",failed:"Not delivered: "+(o.note||"")}[o.status]||o.status;
-    return `<div class="sent ${cls}">Your last message (${ago(o.created)}): “${esc(o.text.slice(0,90))}${o.text.length>90?"…":""}” · ${esc(st)}</div>`};
-  const card=(a,kind)=>{const m=waitMin(a),q=a.ask||{questions:[]};
-    const c=kind==="q"?"var(--wait)":m>1440?"var(--blocked)":"var(--sleep)";
-    let body="";
-    if(kind==="q"){
-      body+=`<ul class="q">${q.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
-      body+=q.rec?`<div class="rec"><b>Its recommendation:</b> ${esc(q.rec)}</div>`:`<div class="norec">It didn't give a recommendation.</div>`;
-      if(!q.dialog)body+=`<div class="acts">${q.rec?`<button class="primary" data-act="rec">Go with recommendation</button>`:`<button class="primary" data-act="askrec">Ask for a recommendation</button>`}<button data-act="yes">Yes, go ahead</button><button data-act="no">No</button><button data-act="status">Ask for status</button><button data-act="hide">Hide this</button></div>`;
-    }else{
-      body+=`<div class="ctx">${esc(a.said||"No recent message.")}</div>`;
-      body+=`<div class="acts"><button class="primary" data-act="status">Ask for status</button>
-        <select data-act="task" aria-label="Give a to-do"><option value="">Give a to-do…</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select>
-        <select data-act="help" aria-label="Help another agent"><option value="">Help a busy agent…</option>${busy.map(b=>`<option value="${b.id}">${esc(b.name)}${b.title?" · "+esc(b.title.slice(0,40)):""}</option>`).join("")}</select></div>`;
-    }
-    if(!q.dialog)body+=`<div class="send"><textarea data-draft="${a.id}" rows="1" placeholder="${kind==="q"?"Type your own answer":"Type a new task for "+esc(a.name)}">${esc(drafts[a.id]||"")}</textarea><button data-act="custom">Send</button></div>`;
-    return `<div class="card" style="--c:${c}" data-id="${a.id}"><h4 data-pick="${a.id}">${esc(a.name)}${a.title?` · <span style="color:var(--ink);font-weight:400">${esc(a.title)}</span>`:""}<span>waiting ${fmtWait(m)}</span></h4>${body}${sentLine(a)}</div>`};
-  el.innerHTML=`<p class="hint">Your answers go to the agent as a message from you through a small relay (about 15 seconds and $0.02 each). For pushes, deploys and data migrations, some agents will still ask you to confirm in their own window.</p>
-   ${withQ.length?`<h3>Asking you (${withQ.length})</h3><div class="cards">${withQ.map(a=>card(a,"q")).join("")}</div>`:""}
-   ${!withQ.length?'<div class="empty">Nothing needs you right now.</div>':""}
-   ${free.length?`<details id="freeBox" style="margin-top:22px" ${freeOpen||free.some(a=>lastSent(a)?.status==="failed")?"open":""}><summary style="cursor:pointer;font-weight:600;font-size:17px;margin-bottom:12px">Free agents, no answer needed (${free.length})</summary><div class="cards">${free.map(a=>card(a,"f")).join("")}</div></details>`:""}`;
-  const fb=document.getElementById("freeBox");if(fb)fb.querySelector("summary").onclick=()=>{freeOpen=!fb.open};
+function sentLine(a){const o=lastSent(a);if(!o)return"";const cls=o.status==="sent"?"ok":o.status==="failed"?"failed":"";
+  const st={queued:"waiting to send",sending:"sending now",sent:"delivered",failed:"not delivered. "+(o.note||"")}[o.status]||o.status;
+  return `<div class="sent ${cls}">Your last message, ${ago(o.created)}: “${esc(o.text.slice(0,90))}${o.text.length>90?"…":""}” (${esc(st)})</div>`}
+function wire(el,a){
+  el.querySelectorAll("textarea[data-draft]").forEach(t=>{t.oninput=()=>drafts[a.id]=t.value;
+    t.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();send(a,t.value,"own answer")}}});
+  el.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
+    if(k==="hide"){markSeen(a);render()}
+    else if(k==="custom")send(a,el.querySelector("textarea").value,"own answer");
+    else send(a,TEMPL[k],b.textContent)});
+  el.querySelectorAll("select[data-act]").forEach(sl=>sl.onchange=()=>{if(!sl.value)return;
+    if(sl.dataset.act==="task"){const t=S.tasks.find(t=>t.id===sl.value);send(a,TEMPL.task(t.text),"to-do")}
+    else{const b=S.agents.find(x=>x.id===sl.value);if(b)send(a,TEMPL.help(b),"help "+b.name)}});
+}
+let asksSig="";
+function renderAsks(force){
+  const el=document.getElementById("asks"),list=S.agents.filter(a=>groupOf(a)==="wait").sort((x,y)=>waitMin(x)-waitMin(y));
+  const sig=JSON.stringify(list.map(a=>[a.id,a.nick,sigOf(a),a.stopped,(lastSent(a)||{}).status,fmtWait(waitMin(a))]));
+  if(!force&&(sig===asksSig||pressing||typingIn(el)))return; // a redraw between press and release would lose the click
+  asksSig=sig;
+  const card=a=>{const q=a.ask||{questions:[]},stop=a.stopped,c=stop?"var(--blocked)":"var(--wait)";
+    const body=stop?`<div class="q">${esc(stop)}</div><div class="acts"><button class="primary" data-act="retry">Try again</button><button data-act="status">Ask for status</button><button data-act="hide">Hide this</button></div>`
+      :`<ul class="q">${q.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${q.rec?`<div class="rec"><b>Its recommendation:</b> ${esc(q.rec)}</div>`:q.dialog?"":`<div class="norec">It didn't give a recommendation.</div>`}${q.dialog?"":`<div class="acts">${q.rec?`<button class="primary" data-act="rec">Go with recommendation</button>`:`<button class="primary" data-act="askrec">Ask for a recommendation</button>`}<button data-act="yes">Yes, go ahead</button><button data-act="no">No</button><button data-act="hide">Hide this</button></div>`}`;
+    return `<div class="card" style="--c:${c}" data-id="${a.id}"><h4 data-pick="${a.id}">${esc(label(a))}</h4><div class="sub">${esc(a.title&&a.title!==label(a)?a.title+", ":"")}${stop?"stopped":"waiting"} ${fmtWait(waitMin(a))}</div>${body}${q.dialog&&!stop?"":`<div class="send"><textarea data-draft="${a.id}" rows="1" placeholder="Type your own answer" aria-label="Your answer to ${esc(label(a))}">${esc(drafts[a.id]||"")}</textarea><button data-act="custom">Send</button></div>`}${sentLine(a)}</div>`};
+  el.innerHTML=list.length?`<h2>${list.length===1?"1 agent needs you":list.length+" agents need you"}</h2><div class="cards">${list.map(card).join("")}</div>`:`<p class="calm">Nothing needs you right now.</p>`;
+  document.getElementById("live").textContent=list.length?`${list.length} waiting for you: ${list.map(label).join(", ")}`:"Nothing needs you";
   el.querySelectorAll("[data-pick]").forEach(h=>h.onclick=()=>select(h.dataset.pick));
-  el.querySelectorAll("textarea[data-draft]").forEach(t=>t.oninput=()=>drafts[t.dataset.draft]=t.value);
-  el.querySelectorAll(".card").forEach(cd=>{const a=S.agents.find(x=>x.id===cd.dataset.id);if(!a)return;
-    cd.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
-      if(k==="hide"){markSeen(a);renderInbox(true);renderBoard();renderStats()}else if(k==="custom")send(a,cd.querySelector("textarea").value,"own answer");else send(a,TEMPL[k],b.textContent)});
-    cd.querySelectorAll("select[data-act]").forEach(sl=>sl.onchange=()=>{if(!sl.value)return;
-      if(sl.dataset.act==="task"){const t=S.tasks.find(t=>t.id===sl.value);send(a,TEMPL.task(t.text),"to-do");}
-      else{const b=S.agents.find(x=>x.id===sl.value);if(b)send(a,TEMPL.help(b),"help "+b.name);}});});
+  el.querySelectorAll(".card").forEach(cd=>{const a=S.agents.find(x=>x.id===cd.dataset.id);if(a)wire(cd,a)});
+}
+
+// ---------------------------------------------------------------- notifications and the browser tab's title
+let wantNotify=false,known=null;try{wantNotify=localStorage.getItem("ao-notify")==="1"}catch(e){}
+const canNotify=()=>"Notification"in window&&Notification.permission==="granted";
+function notifyButton(){const b=document.getElementById("notify"),on=wantNotify&&canNotify();b.setAttribute("aria-pressed",on);b.textContent=on?"Notifications on":"Notify me";b.title="Show a desktop notification when an agent asks you something or stops"}
+document.getElementById("notify").onclick=async()=>{
+  if(wantNotify&&canNotify())wantNotify=false;
+  else{if(!("Notification"in window))return toast("This browser can't show notifications.");
+    if(await Notification.requestPermission()!=="granted")return toast("Notifications are blocked. Allow them for localhost in your browser settings.");wantNotify=true;toast("You'll get a notification when an agent needs you")}
+  try{localStorage.setItem("ao-notify",wantNotify?"1":"0")}catch(e){}notifyButton()};
+notifyButton();
+function announce(){
+  const list=S.agents.filter(a=>groupOf(a)==="wait"),keys=list.map(a=>a.id+sigOf(a));
+  document.title=(list.length?`(${list.length}) `:"")+"Agent Office";
+  if(known&&wantNotify&&canNotify())list.forEach((a,i)=>{if(known.has(keys[i]))return;
+    const n=new Notification(a.stopped?`${label(a)} stopped`:`${label(a)} has a question`,{body:a.stopped||a.ask.questions[a.ask.questions.length-1],tag:a.id});
+    n.onclick=()=>{window.focus();select(a.id);window.scrollTo({top:0});n.close()}});
+  known=new Set(keys);
+}
+
+// ---------------------------------------------------------------- today: the office building from outside, one row of windows per agent
+let daySig="";
+const clockOf=i=>String(i>>1).padStart(2,"0")+(i%2?":30":":00");
+function renderDay(){
+  const el=document.getElementById("day"),d=new Date(),nowI=d.getHours()*2+(d.getMinutes()>=30?1:0);
+  const sum=a=>(a.slots||[]).reduce((x,y)=>x+y,0),list=S.agents.filter(a=>a.slots&&inSpot(a)).sort((x,y)=>sum(y)-sum(x));
+  const sig=JSON.stringify([nowI,list.map(a=>[a.id,label(a),a.slots])]);
+  if(sig===daySig||pressing||(daySig&&el.contains(document.activeElement)))return;
+  const x=el.firstElementChild?.scrollLeft||0;daySig=sig;
+  const all=list.flatMap(a=>a.slots).filter(Boolean).sort((a,b)=>a-b),q=f=>all[Math.floor(all.length*f)]||0,lo=q(.33),hi=q(.75);
+  const lvl=v=>!v?"":v>=hi?"l3":v>=lo?"l2":"l1";
+  if(!list.length){el.innerHTML='<p class="empty">No agents match.</p>';return}
+  el.innerHTML=`<div class="day"><div class="facade">
+    ${list.map(a=>{const lit=a.slots.map((v,i)=>v?i:-1).filter(i=>i>=0);
+      return `<div class="r"><button data-pick="${a.id}" aria-label="${esc(label(a))}: worked in ${lit.length} half hours today${lit.length?`, first at ${clockOf(lit[0])}`:""}, ${fmtTok(sum(a))} tokens">${esc(label(a))}</button>${a.slots.map((v,i)=>`<i class="${i>nowI?"later":lvl(v)}${i===nowI?" now":""}" title="${clockOf(i)}: ${v?fmtTok(v)+" tokens":i>nowI?"later today":"quiet"}"></i>`).join("")}<span class="tok">${fmtTok(sum(a))}</span></div>`}).join("")}
+    <div class="r hrs" aria-hidden="true"><span></span>${[0,3,6,9,12,15,18,21].map(h=>`<span style="grid-column:${h*2+2} / span 6">${String(h).padStart(2,"0")}:00</span>`).join("")}<span class="tok" style="grid-column:50">Tokens</span></div>
+  </div></div>
+  <p class="key"><span>One window is half an hour.</span><span><i></i>Quiet</span><span><i class="l1"></i>Some work</span><span><i class="l3"></i>A lot of work</span><span>Helpers are included.</span></p>`;
+  el.firstElementChild.scrollLeft=x;
+  el.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{select(b.dataset.pick);document.querySelector("main").scrollIntoView({behavior:still?"auto":"smooth",block:"nearest"})});
 }
 
 // ---------------------------------------------------------------- board
-let tab="inbox", logFilter="all", lastDeleted=null;
+let tab="day", logFilter="all", lastDeleted=null;
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
-  document.getElementById("board").hidden=tab!=="board";document.getElementById("inbox").hidden=tab!=="inbox";document.getElementById("log").hidden=tab!=="log";});
+  document.getElementById("board").hidden=tab!=="board";document.getElementById("day").hidden=tab!=="day";document.getElementById("log").hidden=tab!=="log";});
 
 function renderBoard(){
   const working=[],waiting=[],free=[],done=[];
-  S.agents.forEach(a=>{const [st]=statusOf(a);
-    const it={t:a.name+(a.title?" — "+a.title:"")+(a.tokens?` · ${fmtTok(a.tokens.work)} tokens`:""),m:a.status==="busy"?(a.activity||"Thinking"):(a.said||""),id:a.id};
-    (a.status==="busy"?working:st==="Waiting for you"?waiting:free).push(it);
-    (a.subagents||[]).forEach(s=>{if(!s.finished)working.push({t:"↳ "+s.desc,m:`helper of ${a.name}${s.activity?" · "+s.activity:""}`,id:a.id});
-      else done.push({t:s.desc,m:`${s.type} for ${a.name} · ${ago(s.mtime)}${s.tokens?" · "+fmtTok(s.tokens.work)+" tokens":""}`,id:a.id,at:s.mtime})})});
-  S.ended.forEach(e=>done.push({t:e.title,m:`session closed · ${e.project} · ${ago(e.mtime)}`,at:e.mtime}));
+  S.agents.filter(inSpot).forEach(a=>{
+    const it={t:label(a)+(a.title&&a.title!==label(a)?": "+a.title:""),m:a.status==="busy"?(a.activity||"Thinking"):(a.said||""),id:a.id};
+    (a.status==="busy"?working:groupOf(a)==="wait"?waiting:free).push(it);
+    (a.subagents||[]).forEach(s=>{if(!s.finished)working.push({t:"↳ "+s.desc,m:`Helper of ${label(a)}${s.activity?": "+s.activity:""}`,id:a.id});
+      else done.push({t:s.desc,m:`Helper of ${label(a)}, ${ago(s.mtime)}`,id:a.id,at:s.mtime})})});
+  S.ended.forEach(e=>done.push({t:e.title,m:`Session closed, ${ago(e.mtime)}`,at:e.mtime}));
   done.sort((a,b)=>b.at-a.at);
   [waiting,free].forEach(L=>L.sort((x,y)=>{const ax=S.agents.find(a=>a.id===x.id),ay=S.agents.find(a=>a.id===y.id);return (ay.lastWrite||0)-(ax.lastWrite||0)}));
   const col=(title,c,items,empty)=>`<div class="col" style="--c:${c}"><h3>${title}<span>${items.length}</span></h3>${items.length?items.slice(0,25).map(i=>`<div class="item ${i.id?"click":""}" ${i.id?`data-id="${i.id}"`:""}><div class="t">${esc(i.t)}</div><div class="m">${esc(i.m)}</div></div>`).join(""):`<div class="empty">${empty}</div>`}</div>`;
@@ -457,23 +564,31 @@ function renderLog(){
 }
 
 function renderStats(){
-  const busy=S.agents.filter(a=>a.status==="busy").length,helpers=S.agents.reduce((n,a)=>n+(a.subagents||[]).filter(s=>!s.finished).length,0);
-  const waiting=S.agents.filter(a=>statusOf(a)[0]==="Waiting for you").length,freeN=S.agents.filter(a=>a.status!=="busy"&&statusOf(a)[0]!=="Waiting for you").length;
-  document.getElementById("stats").innerHTML=online?
-   `<span><b>${S.agents.length}</b> agents</span><span><i class="dot" style="background:var(--busy)"></i><b>${busy}</b> working</span><span><i class="dot" style="background:var(--wait)"></i><b>${waiting}</b> waiting for you</span><span><i class="dot" style="background:#7fd7e8"></i><b>${freeN}</b> free</span><span><b>${helpers}</b> helpers out</span><span><b>${fmtTok(S.agents.reduce((n,a)=>n+(a.tokens?a.tokens.today:0)+(a.helperTokens?a.helperTokens.today:0),0))}</b> tokens today</span>`
-   :`<span class="offline">Can't reach the monitor. Start it with ./start.sh</span>`;
+  const el=document.getElementById("stats");if(pressing)return;
+  if(!online){el.innerHTML=`<span class="offline">Can't reach the monitor. Start it with ./start.sh</span>`;return}
+  const n=g=>S.agents.filter(a=>groupOf(a)===g).length,b=(g,c,t)=>`<button data-spot="${g}" aria-pressed="${spot===g}" title="Show only these"><i class="dot" style="background:${c}"></i><b>${n(g)}</b> ${t}</button>`;
+  const f=el.contains(document.activeElement)&&document.activeElement.dataset.spot;
+  el.innerHTML=b("busy","var(--busy)","working")+b("wait","var(--wait)","need you")+b("free","#7fd7e8","free")+`<span style="padding:4px 10px"><b>${fmtTok(S.agents.reduce((n,a)=>n+(a.tokens?a.tokens.today:0)+(a.helperTokens?a.helperTokens.today:0),0))}</b> tokens today</span>`;
+  el.querySelectorAll("button").forEach(x=>x.onclick=()=>{spot=spot===x.dataset.spot?null:x.dataset.spot;render()});
+  if(f)el.querySelector(`[data-spot="${f}"]`).focus();
 }
+const findBox=document.getElementById("find");
+findBox.oninput=()=>{find=findBox.value.trim().toLowerCase();const hit=find&&S.agents.filter(matches);if(hit&&hit.length===1)select(hit[0].id);render()};
+findBox.onkeydown=e=>{if(e.key==="Enter"){const a=S.agents.find(inSpot);if(a)select(a.id)}if(e.key==="Escape"){findBox.value="";findBox.oninput()}};
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!typingIn(document.body)){e.preventDefault();findBox.focus()}});
+function render(){document.getElementById("agentNames").innerHTML=S.agents.map(a=>`<option value="${esc(label(a))}">`).join("");
+  renderStats();renderAsks();renderPanel();renderDay();renderBoard();renderLog();draw()}
 
 // ---------------------------------------------------------------- loop
 async function poll(){
   try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
     S=d;settle(S.agents);online=true;if(!selected&&S.agents.length)selected=(S.agents.find(a=>a.status==="busy")||S.agents[0]).id;
-    renderStats();renderPanel();if(document.activeElement?.id!=="addText"||true)renderBoard();renderLog();renderInbox();}
+    loadSprites();render();announce();}
   catch(e){online=false;renderStats()}
 }
-setInterval(()=>{if(!document.hidden)poll()},3000);poll();
-setInterval(()=>{if(document.hidden)return;tick++;draw();document.getElementById("clock").textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})},120);
-window.addEventListener("resize",draw);loadSprites();
+let beat=0;setInterval(()=>{if(!document.hidden||++beat%5===0)poll()},3000);poll(); // slower in the background, for notifications
+setInterval(()=>{if(document.hidden)return;if(!still)tick++;draw();document.getElementById("clock").textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})},120);
+window.addEventListener("resize",draw);
 </script>
 </body>
 </html>

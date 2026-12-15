@@ -244,6 +244,7 @@ def subagents_for(session_id, tpath):
 
 # ---------------------------------------------------------------- questions
 
+STOP_RE = re.compile(r"^(API Error|Request timed out|You've hit your|You've reached your|Claude usage limit)", re.I)
 REC_RE = re.compile(r"(?i)\b(recommend|recommendation|suggest|i'd go|i would go|my pick|best option|i'd pick|prefer)")
 
 
@@ -255,7 +256,7 @@ def sentences(text):
 
 def parse_ask(full, tool):
     if tool == "AskUserQuestion":
-        return {"questions": ["It opened a question dialog. Answer it in its VS Code terminal."], "rec": None, "dialog": True}
+        return {"questions": ["It opened a question dialog. Answer it in its terminal."], "rec": None, "dialog": True}
     ss = sentences(full)
     qs = [x for x in ss if x.endswith("?")][-4:]
     recs = [x for x in ss if REC_RE.search(x)][-2:]
@@ -264,7 +265,7 @@ def parse_ask(full, tool):
 
 # ---------------------------------------------------------------- token usage (incremental)
 
-USAGE_PATH = os.path.join(DATA_DIR, "usage.json")
+USAGE_PATH = os.path.join(DATA_DIR, "usage-v2.json")  # v2 adds half-hour slots; a new name makes it count again once
 _usage_lock = threading.Lock()
 try:
     with open(USAGE_PATH, encoding="utf-8") as _f:
@@ -284,14 +285,16 @@ def scan_usage(path):
     except OSError:
         return
     with _usage_lock:
-        u = _usage.get(path) or {"off": 0, "last": None, "tot": _blank(), "days": {}}
+        u = _usage.get(path) or {"off": 0, "last": None, "tot": _blank(), "days": {}, "slots": {}}
     if size < u["off"]:
-        u = {"off": 0, "last": None, "tot": _blank(), "days": {}}
+        u = {"off": 0, "last": None, "tot": _blank(), "days": {}, "slots": {}}
     if size == u["off"]:
         return
     with open(path, "rb") as f:
         f.seek(u["off"])
-        data = f.read(size - u["off"])
+        data = f.read(min(size - u["off"], 8_000_000))  # long transcripts in steps, to keep memory low
+        if b"\n" not in data:
+            data += f.readline()  # one very long line
     end = data.rfind(b"\n")
     if end < 0:
         return
@@ -310,7 +313,10 @@ def scan_usage(path):
         add = {"in": us.get("input_tokens") or 0, "out": us.get("output_tokens") or 0,
                "cw": us.get("cache_creation_input_tokens") or 0, "cr": us.get("cache_read_input_tokens") or 0}
         try:
-            day = datetime.fromisoformat((d.get("timestamp") or "").replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d")
+            at = datetime.fromisoformat((d.get("timestamp") or "").replace("Z", "+00:00")).astimezone()
+            day = at.strftime("%Y-%m-%d")
+            slot = "%s/%d" % (day, at.hour * 2 + at.minute // 30)
+            u["slots"][slot] = u["slots"].get(slot, 0) + add["in"] + add["cw"] + add["out"]
         except Exception:
             day = (d.get("timestamp") or "")[:10]
         dd = u["days"].setdefault(day, _blank())
@@ -319,8 +325,12 @@ def scan_usage(path):
             dd[k] += v
     u["off"] += end + 1
     u["days"] = {k: v for k, v in sorted(u["days"].items())[-14:]}
+    today = datetime.now().strftime("%Y-%m-%d")
+    u["slots"] = {k: v for k, v in u["slots"].items() if k.startswith(today)}
     with _usage_lock:
         _usage[path] = u
+    if u["off"] + 8_000_000 <= size:
+        scan_usage(path)
 
 
 def usage_of(path):
@@ -332,6 +342,17 @@ def usage_of(path):
     t = u["days"].get(today) or _blank()
     work = lambda x: x["in"] + x["cw"] + x["out"]
     return {"work": work(u["tot"]), "out": u["tot"]["out"], "cached": u["tot"]["cr"], "today": work(t), "todayOut": t["out"]}
+
+
+def day_slots(paths):
+    """Work tokens per half hour of today (48 numbers), for an agent and its helpers together."""
+    today, out = datetime.now().strftime("%Y-%m-%d/"), [0] * 48
+    with _usage_lock:
+        for p in paths:
+            for k, v in (_usage.get(p) or {}).get("slots", {}).items():
+                if k.startswith(today):
+                    out[int(k[len(today):])] += v
+    return out
 
 
 def usage_files():
@@ -374,22 +395,92 @@ def sum_usage(items):
     return out
 
 
-# ---------------------------------------------------------------- agents
+# ---------------------------------------------------------------- nicknames (also shown on the terminal tab)
 
-def collect_agents():
-    agents = []
-    live_ids = set()
+NAMES_PATH = os.path.join(DATA_DIR, "names.json")
+_names_lock = threading.Lock()
+_demo_names = {}
+
+
+def load_names():
+    if DEMO:
+        return _demo_names
+    try:
+        with open(NAMES_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def set_name(sid, text):
+    nick = short(re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", str(text or "")), 60)  # no control characters: this reaches a terminal
+    with _names_lock:
+        names = dict(load_names())
+        if nick:
+            names[sid] = nick
+        else:
+            names.pop(sid, None)
+        if DEMO:
+            _demo_names.clear()
+            _demo_names.update(names)
+        else:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            with open(NAMES_PATH + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(names, f, indent=1)
+            os.replace(NAMES_PATH + ".tmp", NAMES_PATH)
+    return nick
+
+
+def title_tab(pid, nick):
+    """Set the title of the terminal that a session runs in. Does nothing on Windows or without a terminal."""
+    if os.name == "nt":
+        return False
+    try:
+        tty = subprocess.run(["ps", "-o", "tty=", "-p", str(int(pid))], capture_output=True, text=True, timeout=5).stdout.strip()
+        if not re.match(r"^(ttys?\d+|pts/\d+)$", tty):
+            return False
+        fd = os.open("/dev/" + tty, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            os.write(fd, ("\033]0;" + nick + "\007").encode())
+        finally:
+            os.close(fd)
+        return True
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def live_sessions():
     for f in glob.glob(os.path.join(CLAUDE, "sessions", "*.json")):
         try:
             with open(f, encoding="utf-8") as fh:
                 s = json.load(fh)
         except Exception:
             continue
-        if not pid_alive(s.get("pid", 0)):
-            continue
-        sid = s.get("sessionId")
-        if not sid:
-            continue
+        if s.get("sessionId") and pid_alive(s.get("pid", 0)):
+            yield s
+
+
+def title_worker():
+    """Claude Code sets its own tab title now and then, so put the nickname back. Only while the agent isn't printing."""
+    while True:
+        time.sleep(20)
+        try:
+            names = load_names()
+            for s in live_sessions() if names else ():
+                if s["sessionId"] in names and s.get("status") != "busy":
+                    title_tab(s["pid"], names[s["sessionId"]])
+        except Exception as e:
+            print("tab titles:", e, flush=True)
+
+
+# ---------------------------------------------------------------- agents
+
+def collect_agents():
+    agents = []
+    live_ids = set()
+    names = load_names()
+    for s in live_sessions():
+        sid = s["sessionId"]
         live_ids.add(sid)
         tpath = transcript_path(sid)
         tail = read_tail(tpath) if tpath else None
@@ -397,12 +488,16 @@ def collect_agents():
         status = s.get("status") or "idle"
         updated = (s.get("statusUpdatedAt") or s.get("updatedAt") or 0) / 1000
         subs = subagents_for(sid, tpath)
+        helper_files = glob.glob(os.path.join(tpath[:-6], "subagents", "*.jsonl")) if tpath else []
         agents.append({
             "id": sid,
             "pid": s.get("pid"),
             "name": s.get("name") or sid[:8],
+            "nick": names.get(sid),
             "title": tail.get("title"),
             "status": status,
+            "stopped": tail["said"] if status != "busy" and STOP_RE.match(tail.get("said") or "") else None,
+            "slots": day_slots([tpath] + helper_files) if tpath else None,
             "kind": tail.get("kind") if status == "busy" else None,
             "tool": tail.get("tool"),
             "activity": tail.get("activity"),
@@ -415,7 +510,7 @@ def collect_agents():
             "lastWrite": tail.get("mtime"),
             "subagents": subs,
             "tokens": usage_of(tpath) if tpath else None,
-            "helperTokens": sum_usage(usage_of(p) for p in glob.glob(os.path.join(tpath[:-6], "subagents", "*.jsonl"))) if tpath else None,
+            "helperTokens": sum_usage(usage_of(p) for p in helper_files) if tpath else None,
             "ask": parse_ask(tail.get("full"), tail.get("tool")) if status != "busy" else None,
             "full": short(tail.get("full"), 1200) if status != "busy" else None,
         })
@@ -613,11 +708,11 @@ def relay(item):
 def relay_worker():
     while True:
         _queue_ev.wait()
+        _queue_ev.clear()  # before the loop, so a message queued during it wakes us again
         while _queue:
             item = _queue.popleft()
             set_status(item["id"], status="sending")
             relay(item)
-        _queue_ev.clear()
 
 
 def enqueue(req):
@@ -641,6 +736,10 @@ def enqueue(req):
 
 # ---------------------------------------------------------------- state
 
+def art():
+    return sorted(f for f in os.listdir(os.path.join(HERE, "sprites")) if re.match(r"^[a-z0-9-]+\.(png|jpeg)$", f))
+
+
 def build_state():
     if DEMO:
         return demo_state()
@@ -650,6 +749,7 @@ def build_state():
         log.extend(parse_handoff(os.path.expanduser(hp)))
     return {
         "now": time.time(),
+        "art": art(),
         "agents": agents,
         "ended": ended_today(live_ids),
         "log": log[:80],
@@ -672,8 +772,11 @@ def demo_state():
     def tok(today, work):
         return {"today": today, "work": work, "out": work // 9, "cached": work * 14}
 
-    def ag(i, name, project, status, title, activity=None, said=None, ask=None, idle=5, subs=()):
-        return {"id": "demo-%d" % i, "pid": 1000 + i, "name": name, "title": title, "status": status,
+    def ag(i, name, project, status, title, activity=None, said=None, ask=None, idle=5, subs=(), stopped=False):
+        half = datetime.now().hour * 2 + datetime.now().minute // 30
+        slots = [((h * 7 + i * 13) % 11) * 2600 if 14 + i <= h <= half and (h * 3 + i * 5) % 7 > 1 else 0 for h in range(48)]
+        return {"nick": _demo_names.get("demo-%d" % i), "stopped": said if stopped else None, "slots": slots,
+                "id": "demo-%d" % i, "pid": 1000 + i, "name": name, "title": title, "status": status,
                 "kind": "tool" if activity else None, "tool": None, "activity": activity, "said": said,
                 "prompt": title, "project": project, "cwd": "~/code/" + project, "startedAt": now - 7200 - i * 600,
                 "updatedAt": now - idle * 60, "lastWrite": now - idle * 60, "tokens": tok(40000 + i * 13000, 90000 + i * 41000),
@@ -691,11 +794,13 @@ def demo_state():
                 "rec": "I recommend instant alerts: users asked for it.", "dialog": False}),
         ag(4, "docs", "shop", "idle", "Update the getting-started guide", said="Guide updated and checked.", idle=40,
            ask={"questions": [], "rec": None, "dialog": False}),
+        ag(7, "search", "blog", "idle", "Faster search", said="API Error: The response stopped arriving. The response above may be incomplete.",
+           ask={"questions": [], "rec": None, "dialog": False}, idle=12, stopped=True),
         ag(5, "tests", "blog", "busy", "Fix flaky login test", "Running the test suite"),
         ag(6, "infra", "blog", "idle", "Backup script", said="Done. Backups run every night at 02:00.", idle=200,
            ask={"questions": [], "rec": None, "dialog": False}),
     ]
-    return {"now": now, "agents": agents,
+    return {"now": now, "art": art(), "agents": agents,
             "ended": [{"id": "demo-x", "title": "Rename the settings menu", "said": "Done.", "project": "shop/web", "mtime": now - 5400}],
             "log": [{"date": "15 Dec", "title": "Discount codes", "detail": "API in progress, web next.", "status": "next",
                      "sessions": [], "source": "demo"},
@@ -763,6 +868,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/send":
             item = enqueue(req)
             return self._send(200 if item else 400, item or {"error": "empty message"})
+        if self.path == "/api/name":
+            sid = str(req.get("sessionId") or "")
+            if not sid:
+                return self._send(400, {"error": "no session"})
+            nick = set_name(sid, req.get("name"))
+            s = None if DEMO else next((s for s in live_sessions() if s["sessionId"] == sid), None)
+            return self._send(200, {"nick": nick or None, "tab": bool(s) and title_tab(s["pid"], nick or s.get("name") or "")})
         if self.path != "/api/tasks":
             return self._send(404, {"error": "not found"})
         with _tasks_lock:
@@ -805,6 +917,7 @@ def main():
         save_outbox(items)
     threading.Thread(target=relay_worker, daemon=True).start()
     threading.Thread(target=usage_worker, daemon=True).start()
+    threading.Thread(target=title_worker, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"Agent Office on http://localhost:{port}", flush=True)
     try:
