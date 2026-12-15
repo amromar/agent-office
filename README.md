@@ -21,7 +21,7 @@ Sessions are grouped by project. Each project gets its own floor.
 ## What you get
 
 - **The office:** live, updated every 3 seconds. Click anyone to see their task, their last message, your last request, the tokens they used and the `claude --resume` command for that session.
-- **Needs you:** every session that asked you something, with its questions and its recommendation when it gave one. Free sessions are listed too, so you can give them a new task or ask them to help a busy one.
+- **Needs you:** every session that asked you something, with its questions and its recommendation when it gave one. Once you answer, or press **Hide this**, the question stays away until that session says something new. Free sessions are in their own closed list below, so you can give them a new task or ask them to help a busy one.
 - **Board:** working now, waiting for you, free and done today, plus your own to-do list.
 - **Project log (optional):** reads one section of a Markdown hand-off file and shows each entry as done, live, blocked, next or waiting on you.
 - **Token counts:** today and over the whole task, for each session and its helpers. Cached re-reads are counted separately.
@@ -101,6 +101,18 @@ Things to know before you use it:
 - **Never shown on the page:** the raw shell commands and file contents from the transcripts. Tool calls are reduced to a short description, such as the file name or the command's own description. Text that looks like a password, token or API key is masked.
 - **Local only:** the server listens on 127.0.0.1 only and refuses other host names. Requests that change something need a custom header and a localhost origin, so other websites can't trigger them.
 - **Where it keeps data:** your to-dos, sent messages and token counts are stored in `~/.agent-office/`.
+
+## Update
+
+In the folder you cloned:
+
+```sh
+git pull
+```
+
+Then run your install command again (`./start.sh`, or `start.ps1` on Windows), or restart `python3 server.py`, and refresh the page. Your settings, to-dos and sent messages are kept.
+
+To hear about new versions, choose **Watch → Custom → Releases** on GitHub.
 
 ## Uninstall
 

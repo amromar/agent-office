@@ -334,7 +334,7 @@ function renderPanel(){
    ${a.status!=="busy"?`<dt>Reply</dt><dd><button id="goReply" style="background:var(--busy);border:0;padding:5px 12px;font:inherit;cursor:pointer;color:#1d1a2e;font-weight:600">Answer or give a task</button></dd>`:""}
    <dt>Resume in a terminal</dt><dd><code>claude --resume ${esc(a.id)}</code></dd>
   </dl>`;
-  const g=document.getElementById("goReply");if(g)g.onclick=()=>{document.querySelector('[data-tab="inbox"]').click();const cd=document.querySelector(`.card[data-id="${a.id}"]`);if(cd){cd.scrollIntoView({behavior:"smooth",block:"center"});cd.querySelector("textarea")?.focus()}};
+  const g=document.getElementById("goReply");if(g)g.onclick=()=>{document.querySelector('[data-tab="inbox"]').click();const cd=document.querySelector(`.card[data-id="${a.id}"]`);if(cd){const fd=cd.closest("details");if(fd){fd.open=true;freeOpen=true}cd.scrollIntoView({behavior:"smooth",block:"center"});cd.querySelector("textarea")?.focus()}};
 }
 
 // ---------------------------------------------------------------- inbox: answer / assign / help
@@ -352,19 +352,31 @@ function fmtWait(m){return m<60?Math.round(m)+" min":m<1440?Math.round(m/60)+" h
 async function send(a,text,label){
   if(!text.trim())return;
   const r=await fetch("/api/send",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify({sessionId:a.id,name:a.name,cwd:a.cwd,text,label})});
-  if(r.ok){const it=await r.json();S.outbox=[it,...(S.outbox||[])];drafts[a.id]="";toast(`Sending to ${a.name}…`);renderInbox(true)}else toast("Couldn't queue the message. Is the monitor running?");
+  if(r.ok){const it=await r.json();S.outbox=[it,...(S.outbox||[])];drafts[a.id]="";markSeen(a);toast(`Sending to ${a.name}…`);renderInbox(true)}else toast("Couldn't queue the message. Is the monitor running?");
 }
 function lastSent(a){return (S.outbox||[]).find(o=>o.sessionId===a.id)}
+// A question counts as handled once you answer it (or press "Hide this"), until the agent says something new.
+// "shell" = the agent is waiting for its own background job, so it is working, not free.
+let seen={};try{seen=JSON.parse(localStorage.getItem("ao-seen")||"{}")}catch(e){}
+const sigOf=a=>hash(a.full||a.said||"");
+function markSeen(a){seen[a.id]={sig:sigOf(a),at:Date.now()/1000};try{localStorage.setItem("ao-seen",JSON.stringify(seen))}catch(e){}settle(S.agents)}
+function settle(agents){agents.forEach(a=>{const k=seen[a.id],o=lastSent(a);
+  const failed=k&&o&&o.status==="failed"&&(o.doneAt||o.created)>=k.at-5;
+  if(k&&k.sig===sigOf(a)&&!failed&&a.ask&&!a.ask.dialog)a.ask={...a.ask,questions:[]};
+  if(a.status==="shell"&&!(a.ask&&a.ask.questions.length)){a.status="busy";a.activity="Running a job in the background"}})}
+let freeOpen=false,pressing=false;
+document.addEventListener("pointerdown",()=>pressing=true);
+["pointerup","pointercancel"].forEach(e=>document.addEventListener(e,()=>setTimeout(()=>pressing=false,50)));
 let inboxSig="";
 function renderInbox(force){
   const idle=S.agents.filter(a=>a.status!=="busy");
   const withQ=idle.filter(a=>a.ask&&a.ask.questions.length), free=idle.filter(a=>!(a.ask&&a.ask.questions.length));
   withQ.sort((x,y)=>waitMin(x)-waitMin(y));free.sort((x,y)=>waitMin(y)-waitMin(x));
-  document.getElementById("inboxCount").textContent=idle.length?`(${idle.length})`:"";
+  document.getElementById("inboxCount").textContent=withQ.length?`(${withQ.length})`:"";
   const busy=S.agents.filter(a=>a.status==="busy");
-  const sig=JSON.stringify([idle.map(a=>[a.id,a.lastWrite,a.status]),(S.outbox||[]).slice(0,20).map(o=>[o.id,o.status]),busy.map(b=>b.id),(S.tasks||[]).length]);
+  const sig=JSON.stringify([withQ.map(a=>[a.id,sigOf(a)]),idle.map(a=>[a.id,a.lastWrite,a.status]),(S.outbox||[]).slice(0,20).map(o=>[o.id,o.status]),busy.map(b=>b.id),(S.tasks||[]).length]);
   const el=document.getElementById("inbox");
-  if(!force&&sig===inboxSig)return;
+  if(!force&&(pressing||sig===inboxSig))return; // a redraw between press and release would lose the click
   if(!force&&el.contains(document.activeElement)&&document.activeElement.tagName!=="BUTTON")return; // don't yank the box you're typing in
   inboxSig=sig;
   const todos=(S.tasks||[]).filter(t=>!t.done);
@@ -377,7 +389,7 @@ function renderInbox(force){
     if(kind==="q"){
       body+=`<ul class="q">${q.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
       body+=q.rec?`<div class="rec"><b>Its recommendation:</b> ${esc(q.rec)}</div>`:`<div class="norec">It didn't give a recommendation.</div>`;
-      if(!q.dialog)body+=`<div class="acts">${q.rec?`<button class="primary" data-act="rec">Go with recommendation</button>`:`<button class="primary" data-act="askrec">Ask for a recommendation</button>`}<button data-act="yes">Yes, go ahead</button><button data-act="no">No</button><button data-act="status">Ask for status</button></div>`;
+      if(!q.dialog)body+=`<div class="acts">${q.rec?`<button class="primary" data-act="rec">Go with recommendation</button>`:`<button class="primary" data-act="askrec">Ask for a recommendation</button>`}<button data-act="yes">Yes, go ahead</button><button data-act="no">No</button><button data-act="status">Ask for status</button><button data-act="hide">Hide this</button></div>`;
     }else{
       body+=`<div class="ctx">${esc(a.said||"No recent message.")}</div>`;
       body+=`<div class="acts"><button class="primary" data-act="status">Ask for status</button>
@@ -388,13 +400,14 @@ function renderInbox(force){
     return `<div class="card" style="--c:${c}" data-id="${a.id}"><h4 data-pick="${a.id}">${esc(a.name)}${a.title?` · <span style="color:var(--ink);font-weight:400">${esc(a.title)}</span>`:""}<span>waiting ${fmtWait(m)}</span></h4>${body}${sentLine(a)}</div>`};
   el.innerHTML=`<p class="hint">Your answers go to the agent as a message from you through a small relay (about 15 seconds and $0.02 each). For pushes, deploys and data migrations, some agents will still ask you to confirm in their own window.</p>
    ${withQ.length?`<h3>Asking you (${withQ.length})</h3><div class="cards">${withQ.map(a=>card(a,"q")).join("")}</div>`:""}
-   ${free.length?`<h3 style="margin-top:22px">Free or quiet (${free.length})</h3><div class="cards">${free.map(a=>card(a,"f")).join("")}</div>`:""}
-   ${!idle.length?'<div class="empty">Every agent is working. Nothing needs you.</div>':""}`;
+   ${!withQ.length?'<div class="empty">Nothing needs you right now.</div>':""}
+   ${free.length?`<details id="freeBox" style="margin-top:22px" ${freeOpen||free.some(a=>lastSent(a)?.status==="failed")?"open":""}><summary style="cursor:pointer;font-weight:600;font-size:17px;margin-bottom:12px">Free agents, no answer needed (${free.length})</summary><div class="cards">${free.map(a=>card(a,"f")).join("")}</div></details>`:""}`;
+  const fb=document.getElementById("freeBox");if(fb)fb.querySelector("summary").onclick=()=>{freeOpen=!fb.open};
   el.querySelectorAll("[data-pick]").forEach(h=>h.onclick=()=>select(h.dataset.pick));
   el.querySelectorAll("textarea[data-draft]").forEach(t=>t.oninput=()=>drafts[t.dataset.draft]=t.value);
   el.querySelectorAll(".card").forEach(cd=>{const a=S.agents.find(x=>x.id===cd.dataset.id);if(!a)return;
     cd.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
-      if(k==="custom")send(a,cd.querySelector("textarea").value,"own answer");else send(a,TEMPL[k],b.textContent)});
+      if(k==="hide"){markSeen(a);renderInbox(true);renderBoard();renderStats()}else if(k==="custom")send(a,cd.querySelector("textarea").value,"own answer");else send(a,TEMPL[k],b.textContent)});
     cd.querySelectorAll("select[data-act]").forEach(sl=>sl.onchange=()=>{if(!sl.value)return;
       if(sl.dataset.act==="task"){const t=S.tasks.find(t=>t.id===sl.value);send(a,TEMPL.task(t.text),"to-do");}
       else{const b=S.agents.find(x=>x.id===sl.value);if(b)send(a,TEMPL.help(b),"help "+b.name);}});});
@@ -454,7 +467,7 @@ function renderStats(){
 // ---------------------------------------------------------------- loop
 async function poll(){
   try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
-    S=d;online=true;if(!selected&&S.agents.length)selected=(S.agents.find(a=>a.status==="busy")||S.agents[0]).id;
+    S=d;settle(S.agents);online=true;if(!selected&&S.agents.length)selected=(S.agents.find(a=>a.status==="busy")||S.agents[0]).id;
     renderStats();renderPanel();if(document.activeElement?.id!=="addText"||true)renderBoard();renderLog();renderInbox();}
   catch(e){online=false;renderStats()}
 }
