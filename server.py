@@ -29,7 +29,7 @@ DEFAULT_CONFIG = {"port": 7317, "handoff_files": [], "log_heading": r"5\.", "ses
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
     try:
-        with open(CONFIG_PATH) as f:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
             cfg.update(json.load(f))
     except FileNotFoundError:
         pass
@@ -55,6 +55,16 @@ def scrub(s):
 
 
 def pid_alive(pid):
+    if os.name == "nt":  # os.kill(pid, 0) would end the process on Windows, so ask the OS instead
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ok = k32.GetExitCodeProcess(h, ctypes.byref(code))
+        k32.CloseHandle(h)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
     try:
         os.kill(int(pid), 0)
         return True
@@ -67,9 +77,11 @@ def pid_alive(pid):
 def project_label(cwd):
     if not cwd:
         return "unknown"
-    parts = [p for p in cwd.split("/") if p]
-    if len(parts) >= 2 and parts[0] == "Users":
-        parts = parts[2:]  # drop /Users/<name>
+    parts = [p for p in re.split(r"[\\/]+", cwd) if p]
+    if parts and re.match(r"^[A-Za-z]:$", parts[0]):
+        parts = parts[1:]  # drop a Windows drive letter
+    if len(parts) >= 2 and parts[0].lower() in ("users", "home"):
+        parts = parts[2:]  # drop /Users/<name>, /home/<name> or C:\\Users\\<name>
     for skip in ("Developer", "Documents", "Projects", "projects", "code", "src", "private", "tmp"):
         if parts and parts[0] == skip:
             parts = parts[1:]
@@ -197,7 +209,7 @@ def subagents_for(session_id, tpath):
     today = datetime.now().date()
     for meta in glob.glob(os.path.join(d, "*.meta.json")):
         try:
-            with open(meta) as f:
+            with open(meta, encoding="utf-8") as f:
                 m = json.load(f)
             jl = meta[: -len(".meta.json")] + ".jsonl"
             mt = os.path.getmtime(jl) if os.path.exists(jl) else os.path.getmtime(meta)
@@ -255,7 +267,7 @@ def parse_ask(full, tool):
 USAGE_PATH = os.path.join(DATA_DIR, "usage.json")
 _usage_lock = threading.Lock()
 try:
-    with open(USAGE_PATH) as _f:
+    with open(USAGE_PATH, encoding="utf-8") as _f:
         _usage = json.load(_f)
 except Exception:
     _usage = {}
@@ -326,7 +338,7 @@ def usage_files():
     files = []
     for f in glob.glob(os.path.join(CLAUDE, "sessions", "*.json")):
         try:
-            with open(f) as fh:
+            with open(f, encoding="utf-8") as fh:
                 sid = json.load(fh).get("sessionId")
         except Exception:
             continue
@@ -345,7 +357,7 @@ def usage_worker():
             with _usage_lock:
                 snap = json.dumps(_usage)
             os.makedirs(DATA_DIR, exist_ok=True)
-            with open(USAGE_PATH + ".tmp", "w") as f:
+            with open(USAGE_PATH + ".tmp", "w", encoding="utf-8") as f:
                 f.write(snap)
             os.replace(USAGE_PATH + ".tmp", USAGE_PATH)
         except Exception as e:
@@ -369,7 +381,7 @@ def collect_agents():
     live_ids = set()
     for f in glob.glob(os.path.join(CLAUDE, "sessions", "*.json")):
         try:
-            with open(f) as fh:
+            with open(f, encoding="utf-8") as fh:
                 s = json.load(fh)
         except Exception:
             continue
@@ -512,7 +524,7 @@ def load_tasks():
     if DEMO:
         return list(_demo_tasks)
     try:
-        with open(TASKS_PATH) as f:
+        with open(TASKS_PATH, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return []
@@ -524,7 +536,7 @@ def save_tasks(tasks):
         return
     os.makedirs(DATA_DIR, exist_ok=True)
     tmp = TASKS_PATH + ".tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(tasks, f, indent=1)
     os.replace(tmp, TASKS_PATH)
 
@@ -542,7 +554,7 @@ _queue_ev = threading.Event()
 
 def load_outbox():
     try:
-        with open(OUTBOX_PATH) as f:
+        with open(OUTBOX_PATH, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return []
@@ -551,7 +563,7 @@ def load_outbox():
 def save_outbox(items):
     os.makedirs(DATA_DIR, exist_ok=True)
     tmp = OUTBOX_PATH + ".tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(items[:200], f, indent=1)
     os.replace(tmp, OUTBOX_PATH)
 
@@ -580,12 +592,14 @@ def relay(item):
     relay_dir = os.path.join(DATA_DIR, "relay")
     os.makedirs(relay_dir, exist_ok=True)
     env = dict(os.environ)
-    env["PATH"] = os.path.dirname(claude) + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + env.get("PATH", "")
+    extra = [os.path.dirname(claude)] + ([] if os.name == "nt" else ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
+    env["PATH"] = os.pathsep.join(extra + [env.get("PATH", "")])
     try:
         r = subprocess.run(
             [claude, "-p", "--model", CFG.get("relay_model", "haiku"), "--allowedTools",
-             "SendMessage ListAgents ToolSearch", "--output-format", "json", prompt],
-            cwd=relay_dir, env=env, capture_output=True, text=True, timeout=180)
+             "SendMessage ListAgents ToolSearch", "--output-format", "json"],
+            input=prompt, cwd=relay_dir, env=env, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=180)
         try:
             res = (json.loads(r.stdout).get("result") or "").strip()
         except Exception:
@@ -773,9 +787,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    if os.name == "nt":  # os.kill(pid, 0) would end the process on Windows
-        print("Agent Office supports macOS and Linux only for now.")
-        return 1
     port = int(os.environ.get("AGENT_OFFICE_PORT") or CFG.get("port", 7317))
     if DEMO:
         srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)

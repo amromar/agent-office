@@ -28,8 +28,8 @@ Sessions are grouped by project. Each project gets its own floor.
 
 ## Requirements
 
-- macOS or Linux. Windows is not supported yet.
-- Python 3.9 or newer. Nothing to install with pip: it uses the standard library only.
+- macOS, Linux or Windows 10/11.
+- Python 3.9 or newer. Nothing to install with pip: it uses the standard library only. On Windows, install it from python.org and tick "Add python.exe to PATH".
 - [Claude Code](https://claude.com/claude-code) sessions to watch.
 
 ## Install
@@ -42,7 +42,7 @@ cd agent-office
 **Try it first with invented agents** (doesn't read any of your data):
 
 ```sh
-python3 server.py --demo
+python3 server.py --demo      # Windows: python server.py --demo
 ```
 
 Then open http://localhost:7317.
@@ -50,20 +50,20 @@ Then open http://localhost:7317.
 **Run it for real, in a terminal:**
 
 ```sh
-python3 server.py
+python3 server.py             # Windows: python server.py
 ```
 
-**Keep it running all the time (macOS):**
+**Keep it running all the time:**
 
-```sh
-./start.sh
-```
+| System | Command | What it sets up |
+| --- | --- | --- |
+| macOS | `./start.sh` | A LaunchAgent that starts at login and restarts if it stops |
+| Linux | `./start.sh` | A systemd user service (`agent-office.service`) |
+| Windows | `powershell -ExecutionPolicy Bypass -File start.ps1` | A Task Scheduler task that starts when you sign in |
 
-This installs a background service that starts when you log in and restarts if it stops. It then opens http://localhost:7317 in your browser.
+Each one copies the app to `~/.agent-office/app` (on Windows `%USERPROFILE%\.agent-office\app`), runs it from there and opens http://localhost:7317 in your browser. Run the same command again after you change any file. On macOS and Linux the log is in `~/.agent-office/server.log`.
 
-macOS doesn't let background services read the Documents folder, so `start.sh` runs a copy from `~/.agent-office/app`. Run `./start.sh` again after you change any file.
-
-On Linux, run `python3 server.py` from your own systemd user service or a terminal multiplexer.
+On Linux without systemd, run `python3 server.py` in tmux or screen instead.
 
 ## Settings
 
@@ -105,8 +105,15 @@ Things to know before you use it:
 ## Uninstall
 
 ```sh
-./stop.sh               # removes the background service (macOS)
+./stop.sh               # macOS and Linux: removes the background service
 rm -rf ~/.agent-office  # removes the installed copy, to-dos and token counts
+```
+
+On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File stop.ps1
+Remove-Item -Recurse -Force "$HOME\.agent-office"
 ```
 
 ## Limits
