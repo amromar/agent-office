@@ -34,3 +34,4 @@ jobs:
           AGENT_OFFICE_PORT=7391 python3 server.py --demo &
           sleep 2
           python3 tests/check_pictures.py 7391
+          python3 -m unittest discover tests

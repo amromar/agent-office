@@ -195,8 +195,9 @@ def read_tail(path):
 
 PEER_RE = re.compile(r'<cross-session-message[^>]*?from-name="([^"]*)"[^>]*>(.*?)(?:<artifact-content-authored|</cross-session-message>)', re.S)
 FROM_OFFICE = "Message from the owner, typed in the owner's Agent Office dashboard:"
-CHAT_MAX = 40
+CHAT_MAX = 120
 _chat_cache = {}
+_chat_lock = threading.Lock()
 
 
 def incoming(text):
@@ -205,7 +206,7 @@ def incoming(text):
     m = PEER_RE.search(text)
     if m:
         body = m.group(2).strip()
-        if body.startswith(FROM_OFFICE):
+        if body.startswith(FROM_OFFICE) and m.group(1).startswith("relay"):  # relay() runs in a folder with that name
             return "you", None, body[len(FROM_OFFICE):].strip()
         return "peer", m.group(1), body
     if not text or text[0] == "<" or text.startswith(("Caveat:", "[Request interrupted", "This session is being continued")):
@@ -213,46 +214,54 @@ def incoming(text):
     return "you", None, text
 
 
-def read_chat(path):
-    """The last messages of a conversation, oldest first: you, the agent and other agents. No tool calls."""
+def chat_messages(raw):
+    if len(raw) > 400_000 or not (b'"text"' in raw or b'queued_command' in raw or b'"content":"' in raw.replace(b'": "', b'":"')):
+        return []  # screenshots and tool output: skip them without parsing
     try:
-        st = os.stat(path)
-    except OSError:
+        d = json.loads(raw)
+    except Exception:
         return []
-    key = (st.st_size, st.st_mtime)
-    hit = _chat_cache.get(path)
-    if hit and hit[0] == key:
-        return hit[1]
-    out = []
-    with open(path, "rb") as f:
-        size = max(TAIL, 1_500_000)
-        f.seek(max(0, st.st_size - size))
-        lines = f.read().split(b"\n")
-    for raw in lines[1:] if st.st_size > size else lines:
-        try:
-            d = json.loads(raw)
-        except Exception:
+    peer = b"<cross-session-message" in raw  # Claude Code marks these as meta too, but they are part of the conversation
+    if (d.get("isMeta") and not peer) or d.get("isCompactSummary") or d.get("isSidechain"):
+        return []
+    t, texts, out = d.get("type"), [], []
+    if t == "attachment" and (d.get("attachment") or {}).get("type") == "queued_command":
+        texts = [d["attachment"].get("prompt")]
+    elif t in ("user", "assistant"):
+        c = (d.get("message") or {}).get("content")
+        texts = [c] if isinstance(c, str) else [b.get("text") for b in c or [] if b.get("type") == "text"]
+    for text in texts:
+        if not isinstance(text, str) or not text.strip():
             continue
-        if d.get("isMeta") or d.get("isCompactSummary") or d.get("isSidechain"):
-            continue
-        t, texts = d.get("type"), []
-        if t == "attachment" and (d.get("attachment") or {}).get("type") == "queued_command":
-            texts = [d["attachment"].get("prompt")]
-        elif t in ("user", "assistant"):
-            c = (d.get("message") or {}).get("content")
-            texts = [c] if isinstance(c, str) else [b.get("text") for b in c or [] if b.get("type") == "text"]
-        for text in texts:
-            if not isinstance(text, str) or not text.strip():
-                continue
-            who = ("agent", None, text.strip()) if t == "assistant" else incoming(text)
-            if not who:
-                continue
+        who = ("agent", None, text.strip()) if t == "assistant" else incoming(text)
+        if who:
             body = scrub(who[2])
             out.append({"who": who[0], "name": who[1], "at": d.get("timestamp"),
                         "text": body if len(body) <= 4000 else body[:4000] + "…"})
-    out = out[-CHAT_MAX:]
-    _chat_cache[path] = (key, out)
     return out
+
+
+def read_chat(path):
+    """The last messages of a conversation, oldest first: you, the agent and other agents. No tool calls.
+    The first time it reads the last 40 MB, after that only what was added."""
+    with _chat_lock:
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            return []
+        off, out = _chat_cache.get(path) or (max(0, size - 40_000_000), [])
+        if size < off:
+            off, out = 0, []
+        if size > off:
+            with open(path, "rb") as f:
+                f.seek(off)
+                data = f.read(size - off)
+            end = data.rfind(b"\n") + 1
+            for raw in data[:end].split(b"\n"):
+                out = out + chat_messages(raw)
+            off, out = off + end, out[-CHAT_MAX:]
+            _chat_cache[path] = (off, out)
+        return out
 
 
 _path_cache = {}

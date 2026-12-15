@@ -380,9 +380,9 @@ function rich(t){ // just enough Markdown, always escaped first
       if(!l.trim())flush();else if(li){if(p.length)flush();ul.push(li[1])}else{if(ul.length)flush();p.push(h?`**${h[1].replace(/\*\*/g,"")}**`:l)}});flush();return out}).join("")}
 function renderMsgs(jump){
   const a=agent(open);if(!a)return;const squash=s=>s.replace(/\s+/g," ").trim();
-  const mine=chat.filter(m=>m.who==="you").map(m=>squash(m.text));
+  const mine=chat.filter(m=>m.who==="you").map(m=>[squash(m.text),new Date(m.at)/1000]);
   // messages you sent from here that the agent hasn't picked up yet
-  const waiting=(S.outbox||[]).filter(o=>o.sessionId===a.id&&S.now-o.created<86400&&!mine.some(m=>m.includes(squash(o.text).slice(0,300)))).slice(0,5).reverse()
+  const waiting=(S.outbox||[]).filter(o=>o.sessionId===a.id&&S.now-o.created<86400&&(!chat.length||o.created>new Date(chat[0].at)/1000)&&!mine.some(([t,at])=>at>o.created-5&&t.includes(squash(o.text).slice(0,300)))).slice(0,5).reverse()
     .map(o=>({who:"you",text:o.text,at:new Date(o.created*1000).toISOString(),st:{queued:"waiting to send",sending:"sending",sent:a.ask&&a.ask.dialog?"Waiting behind the question in its terminal":"Delivered, not read yet",failed:"Not delivered. "+(o.note||"")}[o.status],fail:o.status==="failed"}));
   const all=chat.concat(waiting).sort((x,y)=>new Date(x.at||0)-new Date(y.at||0)),sig=JSON.stringify([all,a.status==="busy"&&a.activity]);
   if(sig===chatSig||pressing||String(getSelection()).length)return;chatSig=sig;
