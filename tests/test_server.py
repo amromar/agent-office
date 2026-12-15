@@ -309,6 +309,16 @@ class StartingClaude(TempHome):
         item = self.deliver("Hello")
         self.assertEqual((item["status"], item["note"]), ("failed", "FAILED: no such session"))
 
+    def test_an_agent_on_an_old_version_is_told_to_update(self):
+        got = self.stand_in("SENT")
+        for version, status in (("2.1.100", "failed"), ("2.1.234", "sent"), ("2.2.0", "sent")):
+            self.srv.live_sessions = lambda: [{"sessionId": "a" * 8, "version": version}]
+            item = self.deliver("Hello")
+            self.assertEqual(item["status"], status, version)
+            self.assertEqual(os.path.exists(got), status == "sent")
+        self.srv.live_sessions = lambda: [{"sessionId": "a" * 8, "version": "2.1.100"}]
+        self.assertIn("claude update", self.deliver("Hello")["note"])
+
     def test_without_claude_code_the_message_says_so(self):
         self.srv.find_claude = lambda: None
         item = self.deliver("Hello")

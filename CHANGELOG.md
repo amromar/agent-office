@@ -2,6 +2,22 @@
 
 To update, see [Update](README.md#update) in the README.
 
+## 1.2.1 (15 December 2026)
+
+### Lighter
+- **The page:** about 5 to 7% of one CPU core instead of 18% in the demo (an empty Chrome window alone takes 5%). Only the floors where something moves are drawn again.
+- **In the background:** the animation stops while you use another window, and the page checks for news less often. It catches up when you come back.
+- **Messages:** about 14,000 tokens each instead of about 100,000.
+- **The server:** refreshes take a third of the CPU time, and long conversations are no longer loaded into memory as a whole.
+
+### Fixed
+- **Windows:** Claude Code is found in its usual folders even when the background task has an older PATH, and no black window opens when you send a message.
+- When a message can't be delivered because Claude Code is missing or too old, the page says so and what to do. See "Messages don't arrive on Windows?" in the README.
+- `/api/chat` no longer accepts a session id that ends in a line break.
+
+### Tested
+The delivery queue, the request checks, nicknames and the start of Claude Code (with a stand-in) now have tests on Windows and Linux.
+
 ## 1.2.0 (15 December 2026)
 
 The office now fills the window, and every agent has its own chat next to it.

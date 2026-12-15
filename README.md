@@ -93,11 +93,18 @@ Agents run in their own terminals, and a web page can't type into them. So each 
 
 Things to know before you use it:
 
-- **It uses your own Claude account:** about 15 seconds and roughly $0.02 per message with Haiku.
-- **It needs `SendMessage`:** your Claude Code must support messaging between sessions. If it doesn't, the message shows as "Not delivered". Everything else on the page works without it.
+- **It uses your own Claude account:** usually 5 to 15 seconds and about 14,000 tokens (well under $0.01) per message with Haiku.
+- **It needs a recent Claude Code:** 2.1.224 or newer on macOS and Linux, 2.1.234 or newer on Windows. Run `claude update`, then restart your agents. Without it the message shows as "Not delivered" with the reason. Everything else on the page works.
 - **Delivered isn't the same as read:** under your message you see "Delivered, not read yet" until the agent picks it up. An agent that is busy reads it at its next step.
 - **Question boxes are answered in the terminal:** when an agent has a question box or a permission prompt open, the page shows the question, but your messages wait behind it until you answer in that terminal.
 - **Some approvals stay in the terminal:** agents receive the text as a message from another session. For risky steps, such as changing settings, pushing or deploying, a careful agent may still ask you to confirm in its own window.
+
+**Messages don't arrive on Windows?** Look at the small text under your message, then check these:
+
+1. Run `claude --version` in PowerShell. It must be 2.1.234 or newer. If not, run `claude update` and restart the agents that were already open.
+2. "Claude Code was not found": run `(Get-Command claude).Source`, put that path in `config.json` as `claude_bin` with double backslashes (`"C:\\Users\\you\\.local\\bin\\claude.exe"`), and run `start.ps1` again. If it ends in `.ps1`, use the `claude.cmd` in the same folder.
+3. Look in the agent's terminal. Claude Code can ask there before it lets a message in, and the question expires after 5 minutes.
+4. Run the agents and Agent Office on the same side: an agent inside WSL and one in PowerShell can't reach each other.
 
 ## Privacy and security
 
@@ -106,6 +113,7 @@ Things to know before you use it:
   - the end of each transcript
   - helper (subagent) metadata
   - token usage
+  - `settings.json`, only when you send a message: the `env` values are handed to that Claude run and never shown
 - **Shown on the page:** the messages you and your agents wrote to each other, so think about who can see your screen.
 - **Never shown on the page:** the raw shell commands and file contents from the transcripts. Tool calls are reduced to a short description, such as the file name or the command's own description. Text that looks like a password, token or API key is masked.
 - **Local only:** the server listens on 127.0.0.1 only and refuses other host names. Requests that change something need a custom header and a localhost origin, so other websites can't trigger them.

@@ -886,6 +886,17 @@ def claude_settings():
         return {}
 
 
+def too_old(session_id):
+    """The agent's Claude Code version when it is older than messaging between sessions, else None."""
+    need = (2, 1, 234) if os.name == "nt" else (2, 1, 224)
+    for s in live_sessions():
+        if s["sessionId"] == session_id:
+            found = re.match(r"(\d+)\.(\d+)\.(\d+)", str(s.get("version") or ""))
+            if found and tuple(map(int, found.groups())) < need:
+                return found.group(0), ".".join(map(str, need))
+    return None
+
+
 def relay(item):
     """Deliver one message with a short headless Claude run that uses SendMessage."""
     claude = find_claude()
@@ -903,6 +914,10 @@ def relay(item):
     )
     relay_dir = os.path.join(DATA_DIR, "relay")
     os.makedirs(relay_dir, exist_ok=True)
+    old = too_old(item["sessionId"])
+    if old:
+        return set_status(item["id"], status="failed", doneAt=time.time(), note=(
+            "This agent runs Claude Code %s and messages need %s. Run `claude update`, then restart the agent." % old))
     settings = claude_settings()
     env = {**os.environ, **{k: str(v) for k, v in (settings.get("env") or {}).items()}}
     extra = [os.path.dirname(claude)] + ([] if os.name == "nt" else ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
