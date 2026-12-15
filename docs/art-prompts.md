@@ -2,7 +2,7 @@
 
 Agent Office picks these files up by name from `sprites/`. Without them it uses the pictures it already has. The prompts are for an image model that can edit a picture you attach, such as Gemini.
 
-Run `start.sh` again after you add files.
+Run `start.sh` (on Windows `start.ps1`) again after you add files.
 
 ## 1. The office by day
 

@@ -123,7 +123,7 @@ Then run your install command again (`./start.sh`, or `start.ps1` on Windows), o
 
 **Downloaded the ZIP instead?** Download it again, choose Extract All, and run the install command from the new folder. The `sprites` folder has to be next to `server.py`: the pictures are in it.
 
-To hear about new versions, choose **Watch → Custom → Releases** on GitHub.
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md). To hear about new versions, choose **Watch → Custom → Releases** on GitHub.
 
 ## Uninstall
 
