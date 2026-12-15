@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Office</title>
+<style>
+:root{
+  --night:#1d1a2e; --wall:#3a3152; --wall2:#463c63; --ink:#f4e9d8; --dim:#a99cc0;
+  --lamp:#ffc46b; --busy:#7ee0a1; --wait:#ffd45c; --sleep:#8aa0d8; --live:#7ee0a1; --owner:#e9a3ff; --next:#ffd45c; --blocked:#ff7a7a;
+  --card:#2a2440; --line:#4b4168;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+header{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;padding:18px 24px 10px}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+.stats{display:flex;gap:18px;color:var(--dim)}
+.stats b{color:var(--ink);font-size:18px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:1px}
+.clock{margin-left:auto;color:var(--dim)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 24px 24px}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+#officeWrap{position:relative;overflow:auto;border:3px solid #120f1e;background:#120f1e;max-height:72vh}
+canvas{display:block;image-rendering:pixelated;cursor:pointer}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:#2a2238;font-size:12px;line-height:1.25;padding:5px 8px;max-width:190px;border:2px solid #2a2238;box-shadow:3px 3px 0 #120f1e;pointer-events:none;white-space:normal}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-4px;border:4px solid transparent;border-top-color:#2a2238}
+.bubble.wait{background:var(--wait)}
+aside{background:var(--card);border:3px solid #120f1e;padding:16px;min-height:200px;max-height:72vh;overflow:auto}
+aside h2{margin:0 0 2px;font-size:20px}
+aside .sub{color:var(--dim);margin-bottom:12px}
+aside dl{margin:0}
+aside dt{color:var(--dim);font-size:12px;margin-top:10px}
+aside dd{margin:2px 0 0}
+.pill{display:inline-block;padding:1px 8px;border-radius:3px;font-size:12px;color:#1d1a2e;font-weight:600}
+code{background:#120f1e;padding:3px 6px;font-size:12px;display:inline-block;margin-top:4px;user-select:all}
+.helpers li{margin:4px 0}
+section.board{padding:0 24px 24px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{background:transparent;color:var(--dim);border:2px solid var(--line);padding:6px 14px;font:inherit;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--night);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.cols{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.cols{grid-template-columns:1fr}}
+.col{background:var(--card);border-top:4px solid var(--c);padding:12px;min-height:120px}
+.col h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between}
+.col h3 span{color:var(--dim);font-weight:400}
+.item{padding:8px 0;border-top:1px solid var(--line);cursor:default}
+.item:first-of-type{border-top:0}
+.item .t{font-weight:600}
+.item .m{color:var(--dim);font-size:13px}
+.item.click{cursor:pointer}
+.item.click:hover .t{color:var(--lamp)}
+.empty{color:var(--dim);font-size:13px}
+form.add{display:flex;gap:6px;margin-bottom:8px}
+form.add input{flex:1;min-width:0;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:6px 8px;font:inherit}
+form.add button,.todo button{background:var(--ink);border:0;color:var(--night);font:inherit;padding:4px 10px;cursor:pointer}
+.todo{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
+.todo label{flex:1;cursor:pointer}
+.todo.done label{text-decoration:line-through;color:var(--dim)}
+.todo button{background:transparent;color:var(--dim);padding:0 4px}
+.log .item{display:grid;grid-template-columns:110px 90px 1fr;gap:12px}
+@media (max-width:700px){.log .item{grid-template-columns:1fr}}
+.chips{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.chips button{background:transparent;border:2px solid var(--line);color:var(--ink);padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.card{background:var(--card);border-left:4px solid var(--c);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card h4{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px;cursor:pointer}
+.card h4 span{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
+.card .q{font-size:15px}
+.card .q li{margin:3px 0}
+.card ul{margin:0;padding-left:18px}
+.rec{background:#33405a;padding:8px 10px;font-size:14px}
+.rec b{color:var(--busy)}
+.norec{color:var(--dim);font-size:13px}
+.ctx{color:var(--dim);font-size:13px;max-height:4.4em;overflow:hidden}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button,.send button{background:transparent;border:2px solid var(--line);color:var(--ink);padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.acts button.primary,.send button{background:var(--busy);border-color:var(--busy);color:#1d1a2e;font-weight:600}
+.acts button:hover{border-color:var(--lamp)}
+.acts select{background:#120f1e;color:var(--ink);border:2px solid var(--line);font:inherit;font-size:13px;padding:3px;max-width:100%}
+.send{display:flex;gap:6px}
+.send textarea{flex:1;min-width:0;min-height:38px;resize:vertical;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:6px 8px;font:inherit;font-size:14px}
+.sent{font-size:12px;color:var(--dim)}
+.sent.failed{color:var(--blocked)}.sent.ok{color:var(--busy)}
+.hint{color:var(--dim);font-size:13px;margin:0 0 12px;max-width:80ch}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--night);padding:8px 14px;border:2px solid #120f1e;box-shadow:3px 3px 0 #120f1e;display:none;gap:12px;align-items:center}
+.toast button{background:var(--night);color:var(--ink);border:0;padding:3px 10px;font:inherit;cursor:pointer}
+.offline{color:var(--blocked)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent Office</h1>
+  <div class="stats" id="stats"></div>
+  <div class="clock" id="clock"></div>
+</header>
+<main>
+  <div id="officeWrap"><canvas id="c" aria-label="Pixel office showing each Claude agent at a desk"></canvas></div>
+  <aside id="panel"><h2>Pick an agent</h2><div class="sub">Click anyone in the office to see what they're doing.</div></aside>
+</main>
+<section class="board">
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="inbox">Needs you <span id="inboxCount"></span></button>
+    <button role="tab" aria-selected="false" data-tab="board">Board</button>
+    <button role="tab" aria-selected="false" data-tab="log">Project log</button>
+  </div>
+  <div id="inbox"></div>
+  <div id="board" hidden></div>
+  <div id="log" class="log" hidden></div>
+</section>
+<div class="toast" id="toast"><span id="toastText"></span><button id="undo">Undo</button></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- tiny 3x5 pixel font
+const GL={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"110101101101101",O:"010101101101010",P:"110101110100100",Q:"010101101110011",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",Y:"101101010010010",Z:"111001010100111","0":"111101101101111","1":"010110010010111","2":"110001010100111","3":"110001010001110","4":"101101111001001","5":"111100110001110","6":"011100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001110","-":"000000111000000",".":"000000000000010",":":"000010000010000","/":"001001010100100","_":"000000000000111"," ":"000000000000000"};
+function ptext(x,y,s,col){ctx.fillStyle=col;s=s.toUpperCase();for(let i=0;i<s.length;i++){const g=GL[s[i]]||GL[" "];for(let p=0;p<15;p++)if(g[p]==="1")ctx.fillRect(x+i*4+p%3,y+(p/3|0),1,1);}}
+const ptw=s=>s.length*4-1;
+
+// ---------------------------------------------------------------- state
+const SCALE=3, SLOT=58, FLOOR_H=74, MARGIN=14;
+const cv=document.getElementById("c"), ctx=cv.getContext("2d");
+let unit=3, S={agents:[],ended:[],log:[],tasks:[]}, selected=null, online=true, layout=[], tick=0;
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const SKIN=["#f2c9a0","#e0a878","#b97a50","#8a5534","#5e3a22"], HAIR=["#2a1d18","#5a3a22","#c9873b","#e8d070","#8a2f2f","#3c3c55","#d9d9e0"];
+const SHIRT=["#5f8de0","#e06f6f","#6fc79a","#e0b45f","#a77be0","#e07fb6","#4fb3c0","#f0f0f0"];
+function look(id){const h=hash(id);return{skin:SKIN[h%5],hair:HAIR[(h>>3)%7],shirt:SHIRT[(h>>6)%8],style:(h>>9)%3,mug:["#e06f6f","#5f8de0","#f0f0f0"][(h>>11)%3]}}
+
+function skyColor(){const h=new Date().getHours()+new Date().getMinutes()/60;
+  if(h<5||h>=21)return["#141a36","#232a55"];if(h<7)return["#e9a07e","#6a5f9c"];if(h<17)return["#8cc7ee","#cfeaf7"];if(h<19)return["#f39a62","#7e5a9e"];return["#40386e","#1f2448"]}
+
+// ---------------------------------------------------------------- layout
+function buildLayout(){
+  const floors={};S.agents.forEach(a=>(floors[a.project]=floors[a.project]||[]).push(a));
+  const names=Object.keys(floors).sort((a,b)=>floors[b].length-floors[a].length);
+  const perRow=Math.max(4,Math.min(9,Math.floor((document.getElementById("officeWrap").clientWidth/SCALE-MARGIN*2)/SLOT)||6));
+  layout=[];let y=10;
+  names.forEach(n=>{const list=floors[n];const rows=Math.ceil(list.length/perRow);
+    for(let r=0;r<rows;r++){layout.push({name:n,y,agents:list.slice(r*perRow,(r+1)*perRow),first:r===0});y+=FLOOR_H;}});
+  const W=MARGIN*2+perRow*SLOT+40+Math.max(...names.map(n=>ptw(n.split("/").pop())+10),0), H=y+12;
+  if(cv.width!==W*SCALE||cv.height!==H*SCALE){cv.width=W*SCALE;cv.height=H*SCALE;cv.style.width=W*SCALE+"px";cv.style.height=H*SCALE+"px";}
+  return{W,H};
+}
+
+// ---------------------------------------------------------------- drawing
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function drawFloor(f,W){
+  const y=f.y,[s1,s2]=skyColor();
+  R(0,y,W,FLOOR_H,"#3a3152");
+  for(let i=0;i<W;i+=8)R(i,y+FLOOR_H-26,1,14,"#342b4a");          // wainscot lines
+  R(0,y+FLOOR_H-27,W,2,"#2b2440");
+  R(0,y+FLOOR_H-12,W,12,"#6b3f2a");                                // wood floor
+  for(let i=(f.y/3)%14;i<W;i+=14)R(i,y+FLOOR_H-12,1,12,"#5a3322");
+  R(0,y+FLOOR_H-12,W,1,"#8a5538");
+  R(0,y,W,3,"#241e36");                                            // ceiling slab
+  // windows with the real sky outside
+  for(let wx=MARGIN+34;wx<W-30;wx+=SLOT*2){R(wx,y+9,22,18,"#241e36");R(wx+2,y+11,18,14,s1);R(wx+2,y+18,18,7,s2);R(wx+10,y+11,2,14,"#241e36");R(wx+2,y+17,18,1,"#241e36");
+    R(wx-1,y+27,24,2,"#8a5538");}
+  // string lights
+  for(let lx=6;lx<W;lx+=9){const on=(lx/9+(tick>>3))%4!==0;R(lx,y+4+(lx%18===6?1:0),1,1,"#241e36");R(lx,y+5+(lx%18===6?1:0),2,2,on?"#ffc46b":"#8a6a3a")}
+  // room plate
+  if(f.first){const t=f.name.split("/").pop();const w=ptw(t)+8,bx=W-w-30;R(bx,y+12,w,9,"#241e36");R(bx+1,y+13,w-2,7,"#f4e9d8");ptext(bx+4,y+14,t,"#2a2238");}
+  // plant at the far end
+  const px=W-20;R(px,y+FLOOR_H-20,10,8,"#b3643a");R(px+1,y+FLOOR_H-20,8,1,"#cf7a48");
+  [[2,-28,6,8],[0,-25,4,6],[6,-26,4,7],[3,-32,4,5]].forEach(([a,b,w,h])=>R(px+a,y+FLOOR_H+b,w,h,"#4f8f4a"));R(px+4,y+FLOOR_H-30,2,3,"#6fb35e");
+}
+
+function drawAgent(a,x,yb){ // yb = floor top line
+  const L=look(a.id), busy=a.status==="busy", idleMin=(S.now-(a.lastWrite||a.updatedAt))/60;
+  const asleep=!busy&&idleMin>90, fy=yb; // floor line
+  const sel=selected===a.id;
+  // desk
+  R(x+20,fy-16,28,3,"#8a5538");R(x+20,fy-13,28,1,"#5a3322");R(x+22,fy-13,2,13,"#5a3322");R(x+44,fy-13,2,13,"#5a3322");
+  // monitor
+  const scr={terminal:"#1b2b1f",write:"#1f2740",read:"#2d2a40",web:"#1f3340",team:"#33243a",ask:"#3a3220",tool:"#26263a"}[a.kind]||"#1c1a28";
+  R(x+30,fy-30,16,12,"#2a2a36");R(x+31,fy-29,14,10,busy?scr:"#14121c");R(x+37,fy-18,2,2,"#2a2a36");R(x+34,fy-17,8,1,"#2a2a36");
+  if(busy){const line={terminal:"#7ee0a1",write:"#9ec3ff",read:"#e9d79a",web:"#7fd7e8",team:"#e9a3ff",ask:"#ffd45c"}[a.kind]||"#cfcfe0";
+    for(let i=0;i<4;i++){const len=3+((hash(a.id+i)+(tick>>2)*(i+1))%9);R(x+32,fy-28+i*2,Math.min(len,12),1,line)}
+    if((tick>>2)%2)R(x+32+((tick>>2)%10),fy-22,1,1,"#ffffff");}
+  else if(!asleep){R(x+32,fy-28,6,1,"#3d3a55");}
+  // keyboard + mug
+  R(x+25,fy-17,7,1,"#c9c4d6");R(x+46,fy-19,3,3,L.mug);R(x+49,fy-18,1,2,L.mug);
+  if(!busy&&!asleep&&(tick>>2)%3)R(x+47,fy-22+((tick>>3)%2),1,2,"#d8d2e6");
+  // chair
+  R(x+8,fy-24,3,13,"#4a4060");R(x+9,fy-12,12,3,"#4a4060");R(x+14,fy-9,2,6,"#2b2440");R(x+10,fy-3,10,1,"#2b2440");R(x+10,fy-2,1,2,"#120f1e");R(x+19,fy-2,1,2,"#120f1e");
+  // person: lean back when idle, slump when asleep
+  const lean=busy?0:(asleep?-1:-1), bob=busy&&(tick>>1)%6===0?1:0;
+  const hx=x+13+lean, hy=fy-32+(asleep?2:0)+bob;
+  R(x+12+lean,fy-21,9,1,"#2b2440");                                  // lap
+  R(x+18,fy-20,3,8,"#3a3a52");R(x+18,fy-12,5,2,"#24222e");          // legs+shoes
+  R(hx-1,hy+7,8,10,L.shirt);R(hx-1,hy+16,8,1,"#00000033");          // torso
+  // arm
+  if(busy){const k=(tick>>1)%2;R(hx+5,hy+10,6,2,L.shirt);R(hx+11,hy+10+k,2,2,L.skin);}
+  else if(asleep){R(hx+4,hy+11,4,2,L.shirt);}
+  else{R(hx+4,hy+10,3,2,L.shirt);R(hx+7,hy+9,2,2,L.skin);}
+  // head
+  R(hx,hy,7,7,L.skin);R(hx+5,hy+3,1,1,asleep?L.skin:"#2a1d18");if(asleep)R(hx+4,hy+3,2,1,"#2a1d18");
+  R(hx-1,hy-1,8,2,L.hair);R(hx-1,hy,2,L.style===1?8:4,L.hair);if(L.style===2)R(hx+1,hy-2,5,1,L.hair);
+  // status sign above the head
+  const sy=hy-9;
+  if(asleep){const z=(tick>>3)%3;ptext(hx+6+z,sy-z,"Z",  "#8aa0d8");}
+  else if(!busy){if((tick>>3)%2){R(hx+2,sy,4,6,"#2a2238");R(hx+3,sy+1,2,3,"#ffd45c");R(hx+3,sy+5,2,1,"#2a2238")}else{R(hx+3,sy+1,2,3,"#ffd45c");}
+    R(hx+3,sy+5,2,1,"#ffd45c");}
+  // helpers (running subagents) standing next to the desk
+  const running=(a.subagents||[]).filter(s=>!s.finished).slice(0,3);
+  running.forEach((s,i)=>{const H=look(s.id),sx=x+50+i*5- (i?0:0),hop=((tick>>2)+i)%4===0?1:0;
+    R(sx,fy-12-hop,4,7,H.shirt);R(sx,fy-17-hop,4,4,H.skin);R(sx,fy-18-hop,4,1,H.hair);R(sx,fy-5,1,5,"#3a3a52");R(sx+3,fy-5,1,5,"#3a3a52")});
+  // name plate on the desk front
+  const nm=a.name.length>13?a.name.slice(0,12):a.name;R(x+20,fy-12,0,0,"");
+  ptext(x+8,fy+3- FLOOR_H+FLOOR_H,"","#000");
+  const pw=ptw(nm)+4, px=Math.max(x+1,x+34-pw/2);
+  R(px,fy-8,pw,7,sel?"#ffc46b":"#241e36");ptext(px+2,fy-7,nm,sel?"#241e36":"#f4e9d8");
+  // status light on the monitor
+  R(x+44,fy-21,1,1,busy?"#7ee0a1":asleep?"#8aa0d8":"#ffd45c");
+  if(sel){R(x+2,fy-1,SLOT-4,1,"#ffc46b")}
+  return{hx:hx+3,hy:sy-3};
+}
+
+// ---------------------------------------------------------------- sprite mode (artist images in /sprites)
+const SPR={ready:false,img:{},box:{}}, BANDS=[[0,222,203,"office.jpeg"],[222,421,398,"office.jpeg"],[421,640,605,"office.jpeg"]], ROOF=[140,428,401,"roof.jpeg"]; // [top, bottom, floor line] in office.jpeg
+const PEOPLE=[1,2,3,4,5,6];
+function loadSprites(){
+  const names=["office.jpeg","roof.jpeg","desk.png"];PEOPLE.forEach(n=>["work","sip","stand","walk"].forEach(k=>names.push(`p${n}-${k}.png`)));
+  let left=names.length;
+  names.forEach(n=>{const im=new Image();im.onload=()=>{SPR.img[n]=im;if(n.endsWith(".png"))SPR.box[n]=bbox(im);if(--left===0)SPR.ready=!!SPR.img["office.jpeg"]};
+    im.onerror=()=>{if(--left===0)SPR.ready=!!SPR.img["office.jpeg"]};im.src="/sprites/"+n;});
+}
+function bbox(im){const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d");g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  return{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
+function sp(person,pose){const order={work:["work"],sip:["sip","work"],stand:["stand","walk","sip","work"],walk:["walk","stand","work"]}[pose];
+  for(const k of order){const n=`p${person}-${k}.png`;if(SPR.img[n])return n}return null}
+function drawSprite(name,cx,floor,k,flip){const im=SPR.img[name],b=SPR.box[name];if(!im)return null;
+  const w=b.w*k,h=b.h*k;ctx.save();if(flip){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0)}
+  ctx.drawImage(im,b.x,b.y,b.w,b.h,cx-w/2,floor-h,w,h);ctx.restore();return{top:floor-h,w,h}}
+function plaque(cx,y,text,sel){ctx.save();const s=2,t=text.toUpperCase(),w=(ptw(t)+8)*s;
+  ctx.fillStyle=sel?"#ffc46b":"#3a2416";ctx.fillRect(cx-w/2,y,w,9*s);ctx.fillStyle=sel?"#c98a2e":"#6b4026";ctx.fillRect(cx-w/2+s,y+s,w-2*s,7*s);
+  ctx.translate(cx-w/2+4*s,y+2*s);ctx.scale(s,s);ptext(0,0,t,sel?"#241e36":"#f4e9d8");ctx.restore()}
+const fmtTok=n=>!n?"0":n>=1e9?(n/1e9).toFixed(1)+"B":n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?Math.round(n/1e3)+"k":String(n);
+function drawSpriteOffice(){
+  const W=wrap.clientWidth-6,dpr=window.devicePixelRatio||1,perRow=Math.max(3,Math.min(8,Math.floor(W/165)));
+  const floors={};S.agents.forEach(a=>(floors[a.project]=floors[a.project]||[]).push(a));
+  const rows=[];Object.keys(floors).sort((a,b)=>floors[b].length-floors[a].length).forEach(n=>{const l=floors[n];for(let i=0;i<l.length;i+=perRow)rows.push({name:n,agents:l.slice(i,i+perRow),first:i===0})});
+  const off=SPR.img["office.jpeg"],OW=off.width/1493;let y=0;
+  // each floor = the wall from the artwork + a deeper wooden floor in front of it, so desks stand ON the floor
+  rows.forEach((r,i)=>{const b=i===0&&SPR.img["roof.jpeg"]?ROOF:SPR.img["roof.jpeg"]?BANDS[1+(i-1)%2]:BANDS[i%3];r.band=b;r.y=y;r.wallH=W*(b[2]-b[0])/1493;r.top=b===ROOF?W*(b[2]-b[0]-215)/1493:0;r.depth=Math.max(64,r.wallH*.36);
+    r.base=y+r.wallH;r.h=r.wallH+r.depth;r.floor=r.base+r.depth*.62;y+=r.h});
+  const H=Math.max(y,200);
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+"px";cv.style.height=H+"px"}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.fillStyle="#120f1e";ctx.fillRect(0,0,W,H);bubbles=[];
+  const slot=W/perRow, refH=(SPR.box["p1-work.png"]||{h:300}).h;
+  rows.forEach(r=>{const b=r.band,off=SPR.img[b[3]],OW=off.width/1493;
+    ctx.drawImage(off,0,b[0]*OW,1493*OW,(b[2]-b[0])*OW,0,r.y,W,r.wallH);                 // wall
+    ctx.drawImage(off,0,(b[2]+2)*OW,1493*OW,(b[1]-b[2]-4)*OW,0,r.base,W,r.depth);        // planks stretched into a floor
+    const g=ctx.createLinearGradient(0,r.base,0,r.base+r.depth);g.addColorStop(0,"rgba(20,12,30,.55)");g.addColorStop(.35,"rgba(20,12,30,.12)");g.addColorStop(1,"rgba(20,12,30,.30)");
+    ctx.fillStyle=g;ctx.fillRect(0,r.base,W,r.depth);
+    ctx.fillStyle="#2a1a12";ctx.fillRect(0,r.base,W,2);ctx.fillStyle="#120f1e";ctx.fillRect(0,r.y+r.h-3,W,3);
+    if(r.first){ctx.save();ctx.font="600 13px ui-rounded,system-ui";const t=r.name.split("/").pop(),tw=ctx.measureText(t).width;
+      ctx.fillStyle="rgba(18,15,30,.85)";ctx.fillRect(8,r.y+8,tw+16,22);ctx.fillStyle="#f4e9d8";ctx.fillText(t,16,r.y+23);ctx.restore()}
+    const k=(r.wallH-r.top)*0.50/refH;
+    const shadow=(x,w)=>{ctx.fillStyle="rgba(10,6,16,.35)";ctx.beginPath();ctx.ellipse(x,r.floor,w/2,Math.max(4,w*.07),0,0,7);ctx.fill()};
+    r.agents.forEach((a,i)=>{const cx=slot*(i+.5),person=PEOPLE[hash(a.id)%PEOPLE.length],[st]=statusOf(a),sel=selected===a.id;
+      const hasQ=!!(a.ask&&a.ask.questions.length);
+      // thinking = coffee at desk, tool = typing, question = standing with coffee, nothing to do = walking
+      const pose=a.status==="busy"?(a.activity?"work":"sip"):hasQ?"stand":"walk", away=pose==="stand"||pose==="walk";
+      shadow(cx+slot*.04,slot*.62);
+      if(away&&SPR.img["desk.png"])drawSprite("desk.png",cx+slot*.08,r.floor+2,k,false);
+      let x=away?cx-slot*.3:cx,flip=false;
+      if(pose==="walk"){const ph=((tick+hash(a.id)%400)%400)/400,tri=ph<.5?ph*2:2-ph*2;x=cx-slot*.32+tri*slot*.64;flip=ph>=.5}
+      const name=sp(person,pose),bob=pose==="walk"&&tick%6<3?1:0;
+      const d=name?drawSprite(name,x,r.floor+2-bob,k*(pose==="walk"||pose==="stand"?0.84:1),flip):null;
+      // helpers (running subagents) as small people beside the desk
+      (a.subagents||[]).filter(s=>!s.finished).slice(0,2).forEach((s,j)=>{const hp=PEOPLE[hash(s.id)%6],hn=sp(hp,"walk");if(hn)drawSprite(hn,cx+slot*.38-j*14,r.floor+4,k*.55,j%2===1)});
+      const top=d?d.top:r.floor-80, hx=pose==="walk"||pose==="stand"?x:cx-slot*.12;
+      if(hasQ){if((tick>>3)%2){ctx.fillStyle="#ffd45c";ctx.fillRect(hx-3,top-20,6,11);ctx.fillRect(hx-3,top-6,6,4)}}
+      if(st==="Asleep"||st==="Quiet for days"){ctx.save();ctx.translate(hx+8+(tick>>3)%3*3,top-14-(tick>>3)%3*3);ctx.scale(2,2);ptext(0,0,"Z","#8aa0d8");ctx.restore()}
+      plaque(cx,r.floor+6,(a.name.length>12?a.name.slice(0,11):a.name)+(a.tokens?" "+fmtTok(a.tokens.today):""),sel);
+
+      a._box={x:cx-slot/2,y:r.y,w:slot,h:r.h};
+      if(a.status==="busy")bubbles.push({x:hx,y:top-6,text:a.activity||"Thinking…",cls:"",px:1});
+      else if(sel)bubbles.push({x:hx,y:top-22,text:pose==="walk"?"Free for a new task":"Waiting for you",cls:"wait",px:1});
+    })});
+  renderBubbles();
+}
+
+let bubbles=[];
+function draw(){
+  if(SPR.ready){unit=1;return drawSpriteOffice()}
+  unit=SCALE;
+  const {W,H}=buildLayout();
+  ctx.setTransform(SCALE,0,0,SCALE,0,0);ctx.imageSmoothingEnabled=false;
+  R(0,0,W,H,"#120f1e");
+  bubbles=[];
+  layout.forEach(f=>{drawFloor(f,W);f.agents.forEach((a,i)=>{const x=MARGIN+i*SLOT;const p=drawAgent(a,x,f.y+FLOOR_H-12);
+    a._box={x,y:f.y,w:SLOT,h:FLOOR_H};if(a.status==="busy")bubbles.push({x:p.hx,y:p.hy,text:a.activity||"Thinking…",cls:""});
+    else if(selected===a.id&&a.status!=="busy")bubbles.push({x:p.hx,y:p.hy,text:"Waiting for you",cls:"wait"});})});
+  if(!S.agents.length){ptext(20,30,"NO AGENTS RUNNING","#a99cc0")}
+  renderBubbles();
+}
+const wrap=document.getElementById("officeWrap");
+function renderBubbles(){
+  wrap.querySelectorAll(".bubble").forEach(b=>b.remove());
+  bubbles.forEach(b=>{const d=document.createElement("div");d.className="bubble "+b.cls;d.textContent=b.text;const u=b.px?1:SCALE;d.style.left=b.x*u+"px";d.style.top=b.y*u+"px";wrap.appendChild(d)});
+}
+
+// ---------------------------------------------------------------- interaction
+cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/unit,y=(e.clientY-r.top)/unit;
+  const a=S.agents.find(a=>a._box&&x>=a._box.x&&x<a._box.x+a._box.w&&y>=a._box.y&&y<a._box.y+a._box.h);if(a)select(a.id)});
+function select(id){selected=id;renderPanel();draw();const a=S.agents.find(a=>a.id===id);if(a&&a._box)wrap.scrollTo({top:a._box.y*unit-40,behavior:"smooth"})}
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ago=t=>{if(!t)return"–";const s=S.now-t;if(s<60)return"just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return Math.round(s/86400)+" d ago"};
+function statusOf(a){if(a.status==="busy")return[a.activity?"Working":"Thinking","var(--busy)"];if(a.ask&&a.ask.questions.length)return["Waiting for you","var(--wait)"];const m=(S.now-(a.lastWrite||a.updatedAt))/60;return m>1440?["Quiet for days","var(--blocked)"]:m>90?["Asleep","var(--sleep)"]:["Free","#7fd7e8"]}
+
+function renderPanel(){
+  const p=document.getElementById("panel"),a=S.agents.find(a=>a.id===selected);
+  if(!a){p.innerHTML='<h2>Pick an agent</h2><div class="sub">Click anyone in the office to see what they\'re doing.</div>';return}
+  const [st,col]=statusOf(a),subs=a.subagents||[],run=subs.filter(s=>!s.finished),done=subs.filter(s=>s.finished);
+  p.innerHTML=`<h2>${esc(a.name)}</h2><div class="sub">${esc(a.title||"")}</div>
+  <span class="pill" style="background:${col}">${st}</span>
+  <dl>
+   ${a.status==="busy"?`<dt>Doing now</dt><dd>${esc(a.activity||"Thinking")}</dd>`:""}
+   <dt>Last said</dt><dd>${esc(a.said||"–")}</dd>
+   <dt>Your last request</dt><dd>${esc(a.prompt||"–")}</dd>
+   <dt>Tokens (input + output, not counting cached reads)</dt><dd>${a.tokens?`<b>${fmtTok(a.tokens.today)}</b> today · ${fmtTok(a.tokens.work)} whole task · helpers ${fmtTok(a.helperTokens&&a.helperTokens.work)}<br><span style="color:var(--dim);font-size:13px">${fmtTok(a.tokens.out)} written · ${fmtTok(a.tokens.cached)} re-read from cache</span>`:"Counting…"}</dd>
+   <dt>Project</dt><dd>${esc(a.cwd)}</dd>
+   <dt>Started · last activity</dt><dd>${ago(a.startedAt)} · ${ago(a.lastWrite)}</dd>
+   <dt>Helpers today</dt><dd>${run.length} working, ${done.length} finished
+     <ul class="helpers">${run.concat(done).slice(0,10).map(s=>`<li>${s.finished?"✓":"●"} ${esc(s.desc)} <span style="color:var(--dim)">(${esc(s.type)}, ${esc(s.model)})</span></li>`).join("")}</ul></dd>
+   ${a.status!=="busy"?`<dt>Reply</dt><dd><button id="goReply" style="background:var(--busy);border:0;padding:5px 12px;font:inherit;cursor:pointer;color:#1d1a2e;font-weight:600">Answer or give a task</button></dd>`:""}
+   <dt>Resume in a terminal</dt><dd><code>claude --resume ${esc(a.id)}</code></dd>
+  </dl>`;
+  const g=document.getElementById("goReply");if(g)g.onclick=()=>{document.querySelector('[data-tab="inbox"]').click();const cd=document.querySelector(`.card[data-id="${a.id}"]`);if(cd){cd.scrollIntoView({behavior:"smooth",block:"center"});cd.querySelector("textarea")?.focus()}};
+}
+
+// ---------------------------------------------------------------- inbox: answer / assign / help
+const drafts={};
+const TEMPL={
+  rec:"Go with your recommendation and continue the work.",
+  yes:"Yes, go ahead and continue.",
+  no:"No, don't do that. Tell me the alternative you'd pick, with a one-line reason, then wait.",
+  askrec:"Before I answer: give me your recommendation for each open question in one or two lines each (which option and why), then wait for my reply.",
+  status:"Status check: what are you working on, is anything blocking you, and what do you need from me? Give each decision with your recommendation. If your work is finished, say so in one line.",
+  task:t=>`New task from me: ${t}\nWork on it now. If you need a decision, ask me with your recommendation.`,
+  help:(b)=>`You're free, so please help ${b.name}${b.title?` (working on: ${b.title})`:""}. Message it with SendMessage, agree on one part you can take over without editing the same files, then do it and report back to it and me.`};
+function waitMin(a){return (S.now-(a.lastWrite||a.updatedAt))/60}
+function fmtWait(m){return m<60?Math.round(m)+" min":m<1440?Math.round(m/60)+" h":Math.round(m/1440)+" d"}
+async function send(a,text,label){
+  if(!text.trim())return;
+  const r=await fetch("/api/send",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify({sessionId:a.id,name:a.name,cwd:a.cwd,text,label})});
+  if(r.ok){const it=await r.json();S.outbox=[it,...(S.outbox||[])];drafts[a.id]="";toast(`Sending to ${a.name}…`);renderInbox(true)}else toast("Couldn't queue the message. Is the monitor running?");
+}
+function lastSent(a){return (S.outbox||[]).find(o=>o.sessionId===a.id)}
+let inboxSig="";
+function renderInbox(force){
+  const idle=S.agents.filter(a=>a.status!=="busy");
+  const withQ=idle.filter(a=>a.ask&&a.ask.questions.length), free=idle.filter(a=>!(a.ask&&a.ask.questions.length));
+  withQ.sort((x,y)=>waitMin(x)-waitMin(y));free.sort((x,y)=>waitMin(y)-waitMin(x));
+  document.getElementById("inboxCount").textContent=idle.length?`(${idle.length})`:"";
+  const busy=S.agents.filter(a=>a.status==="busy");
+  const sig=JSON.stringify([idle.map(a=>[a.id,a.lastWrite,a.status]),(S.outbox||[]).slice(0,20).map(o=>[o.id,o.status]),busy.map(b=>b.id),(S.tasks||[]).length]);
+  const el=document.getElementById("inbox");
+  if(!force&&sig===inboxSig)return;
+  if(!force&&el.contains(document.activeElement)&&document.activeElement.tagName!=="BUTTON")return; // don't yank the box you're typing in
+  inboxSig=sig;
+  const todos=(S.tasks||[]).filter(t=>!t.done);
+  const sentLine=a=>{const o=lastSent(a);if(!o)return"";const cls=o.status==="sent"?"ok":o.status==="failed"?"failed":"";
+    const st={queued:"Queued",sending:"Sending…",sent:"Delivered",failed:"Not delivered: "+(o.note||"")}[o.status]||o.status;
+    return `<div class="sent ${cls}">Your last message (${ago(o.created)}): “${esc(o.text.slice(0,90))}${o.text.length>90?"…":""}” · ${esc(st)}</div>`};
+  const card=(a,kind)=>{const m=waitMin(a),q=a.ask||{questions:[]};
+    const c=kind==="q"?"var(--wait)":m>1440?"var(--blocked)":"var(--sleep)";
+    let body="";
+    if(kind==="q"){
+      body+=`<ul class="q">${q.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+      body+=q.rec?`<div class="rec"><b>Its recommendation:</b> ${esc(q.rec)}</div>`:`<div class="norec">It didn't give a recommendation.</div>`;
+      if(!q.dialog)body+=`<div class="acts">${q.rec?`<button class="primary" data-act="rec">Go with recommendation</button>`:`<button class="primary" data-act="askrec">Ask for a recommendation</button>`}<button data-act="yes">Yes, go ahead</button><button data-act="no">No</button><button data-act="status">Ask for status</button></div>`;
+    }else{
+      body+=`<div class="ctx">${esc(a.said||"No recent message.")}</div>`;
+      body+=`<div class="acts"><button class="primary" data-act="status">Ask for status</button>
+        <select data-act="task" aria-label="Give a to-do"><option value="">Give a to-do…</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select>
+        <select data-act="help" aria-label="Help another agent"><option value="">Help a busy agent…</option>${busy.map(b=>`<option value="${b.id}">${esc(b.name)}${b.title?" · "+esc(b.title.slice(0,40)):""}</option>`).join("")}</select></div>`;
+    }
+    if(!q.dialog)body+=`<div class="send"><textarea data-draft="${a.id}" rows="1" placeholder="${kind==="q"?"Type your own answer":"Type a new task for "+esc(a.name)}">${esc(drafts[a.id]||"")}</textarea><button data-act="custom">Send</button></div>`;
+    return `<div class="card" style="--c:${c}" data-id="${a.id}"><h4 data-pick="${a.id}">${esc(a.name)}${a.title?` · <span style="color:var(--ink);font-weight:400">${esc(a.title)}</span>`:""}<span>waiting ${fmtWait(m)}</span></h4>${body}${sentLine(a)}</div>`};
+  el.innerHTML=`<p class="hint">Your answers go to the agent as a message from you through a small relay (about 15 seconds and $0.02 each). For pushes, deploys and data migrations, some agents will still ask you to confirm in their own window.</p>
+   ${withQ.length?`<h3>Asking you (${withQ.length})</h3><div class="cards">${withQ.map(a=>card(a,"q")).join("")}</div>`:""}
+   ${free.length?`<h3 style="margin-top:22px">Free or quiet (${free.length})</h3><div class="cards">${free.map(a=>card(a,"f")).join("")}</div>`:""}
+   ${!idle.length?'<div class="empty">Every agent is working. Nothing needs you.</div>':""}`;
+  el.querySelectorAll("[data-pick]").forEach(h=>h.onclick=()=>select(h.dataset.pick));
+  el.querySelectorAll("textarea[data-draft]").forEach(t=>t.oninput=()=>drafts[t.dataset.draft]=t.value);
+  el.querySelectorAll(".card").forEach(cd=>{const a=S.agents.find(x=>x.id===cd.dataset.id);if(!a)return;
+    cd.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
+      if(k==="custom")send(a,cd.querySelector("textarea").value,"own answer");else send(a,TEMPL[k],b.textContent)});
+    cd.querySelectorAll("select[data-act]").forEach(sl=>sl.onchange=()=>{if(!sl.value)return;
+      if(sl.dataset.act==="task"){const t=S.tasks.find(t=>t.id===sl.value);send(a,TEMPL.task(t.text),"to-do");}
+      else{const b=S.agents.find(x=>x.id===sl.value);if(b)send(a,TEMPL.help(b),"help "+b.name);}});});
+}
+
+// ---------------------------------------------------------------- board
+let tab="inbox", logFilter="all", lastDeleted=null;
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.getElementById("board").hidden=tab!=="board";document.getElementById("inbox").hidden=tab!=="inbox";document.getElementById("log").hidden=tab!=="log";});
+
+function renderBoard(){
+  const working=[],waiting=[],free=[],done=[];
+  S.agents.forEach(a=>{const [st]=statusOf(a);
+    const it={t:a.name+(a.title?" — "+a.title:"")+(a.tokens?` · ${fmtTok(a.tokens.work)} tokens`:""),m:a.status==="busy"?(a.activity||"Thinking"):(a.said||""),id:a.id};
+    (a.status==="busy"?working:st==="Waiting for you"?waiting:free).push(it);
+    (a.subagents||[]).forEach(s=>{if(!s.finished)working.push({t:"↳ "+s.desc,m:`helper of ${a.name}${s.activity?" · "+s.activity:""}`,id:a.id});
+      else done.push({t:s.desc,m:`${s.type} for ${a.name} · ${ago(s.mtime)}${s.tokens?" · "+fmtTok(s.tokens.work)+" tokens":""}`,id:a.id,at:s.mtime})})});
+  S.ended.forEach(e=>done.push({t:e.title,m:`session closed · ${e.project} · ${ago(e.mtime)}`,at:e.mtime}));
+  done.sort((a,b)=>b.at-a.at);
+  [waiting,free].forEach(L=>L.sort((x,y)=>{const ax=S.agents.find(a=>a.id===x.id),ay=S.agents.find(a=>a.id===y.id);return (ay.lastWrite||0)-(ax.lastWrite||0)}));
+  const col=(title,c,items,empty)=>`<div class="col" style="--c:${c}"><h3>${title}<span>${items.length}</span></h3>${items.length?items.slice(0,25).map(i=>`<div class="item ${i.id?"click":""}" ${i.id?`data-id="${i.id}"`:""}><div class="t">${esc(i.t)}</div><div class="m">${esc(i.m)}</div></div>`).join(""):`<div class="empty">${empty}</div>`}</div>`;
+  const todos=S.tasks||[];
+  const todoCol=`<div class="col" style="--c:var(--owner)"><h3>My to-dos<span>${todos.filter(t=>!t.done).length}</span></h3>
+    <form class="add" id="addForm"><input id="addText" placeholder="Add a to-do" aria-label="New to-do"><button>Add</button></form>
+    ${todos.length?todos.map(t=>`<div class="todo ${t.done?"done":""}"><input type="checkbox" id="t${t.id}" ${t.done?"checked":""} data-toggle="${t.id}"><label for="t${t.id}">${esc(t.text)}</label><button data-del="${t.id}" aria-label="Delete to-do">✕</button></div>`).join(""):'<div class="empty">Nothing here. Add what you need to check on.</div>'}</div>`;
+  const ae=document.activeElement&&document.activeElement.id==="addText",val=ae?document.getElementById("addText").value:"";
+  document.getElementById("board").innerHTML=`<div class="cols">${col("Working now","var(--busy)",working,"Nobody is working right now.")}${col("Waiting for you","var(--wait)",waiting,"No one is waiting on you.")}${col("Free","#7fd7e8",free,"Nobody is free.")}${col("Done today","var(--sleep)",done,"Nothing finished yet today.")}${todoCol}</div>`;
+  if(ae){const i=document.getElementById("addText");i.value=val;i.focus()}
+  document.querySelectorAll(".item.click").forEach(el=>el.onclick=()=>select(el.dataset.id));
+  document.getElementById("addForm").onsubmit=e=>{e.preventDefault();const v=document.getElementById("addText").value.trim();if(v){document.getElementById("addText").value="";taskOp({op:"add",text:v})}};
+  document.querySelectorAll("[data-toggle]").forEach(el=>el.onchange=()=>taskOp({op:"toggle",id:el.dataset.toggle}));
+  document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{lastDeleted=S.tasks.find(t=>t.id===el.dataset.del);taskOp({op:"delete",id:el.dataset.del});toast("To-do deleted")});
+}
+async function taskOp(body){const r=await fetch("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});S.tasks=await r.json();renderBoard()}
+function toast(t){const el=document.getElementById("toast");document.getElementById("toastText").textContent=t;el.style.display="flex";clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display="none",5000)}
+document.getElementById("undo").onclick=()=>{if(lastDeleted)taskOp({op:"restore",task:lastDeleted});lastDeleted=null;document.getElementById("toast").style.display="none"};
+
+const LOGC={live:["Live","var(--live)"],owner:["Owner","var(--owner)"],done:["Done","var(--sleep)"],next:["Next","var(--next)"],blocked:["Blocked","var(--blocked)"],note:["Note","var(--dim)"]};
+function renderLog(){
+  const el=document.getElementById("log");
+  if(!S.log.length){el.innerHTML='<div class="empty">No project log. Add a HANDOFF.md path to config.json to see one here.</div>';return}
+  const counts={};S.log.forEach(l=>counts[l.status]=(counts[l.status]||0)+1);
+  const chips=["all",...Object.keys(LOGC).filter(k=>counts[k])].map(k=>`<button aria-pressed="${logFilter===k}" data-f="${k}">${k==="all"?"All":LOGC[k][0]} ${k==="all"?S.log.length:counts[k]}</button>`).join("");
+  const items=S.log.filter(l=>logFilter==="all"||l.status===logFilter);
+  el.innerHTML=`<div class="chips">${chips}</div><div class="col" style="--c:var(--lamp)">${items.map(l=>`<div class="item"><div class="m">${esc(l.date)}</div><div><span class="pill" style="background:${LOGC[l.status][1]}">${LOGC[l.status][0]}</span></div><div><div class="t">${esc(l.title)}</div><div class="m">${esc(l.detail)}${l.sessions.length?" · "+esc(l.sessions.join(", ")):""}</div></div></div>`).join("")}</div>`;
+  el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{logFilter=b.dataset.f;renderLog()});
+}
+
+function renderStats(){
+  const busy=S.agents.filter(a=>a.status==="busy").length,helpers=S.agents.reduce((n,a)=>n+(a.subagents||[]).filter(s=>!s.finished).length,0);
+  const waiting=S.agents.filter(a=>statusOf(a)[0]==="Waiting for you").length,freeN=S.agents.filter(a=>a.status!=="busy"&&statusOf(a)[0]!=="Waiting for you").length;
+  document.getElementById("stats").innerHTML=online?
+   `<span><b>${S.agents.length}</b> agents</span><span><i class="dot" style="background:var(--busy)"></i><b>${busy}</b> working</span><span><i class="dot" style="background:var(--wait)"></i><b>${waiting}</b> waiting for you</span><span><i class="dot" style="background:#7fd7e8"></i><b>${freeN}</b> free</span><span><b>${helpers}</b> helpers out</span><span><b>${fmtTok(S.agents.reduce((n,a)=>n+(a.tokens?a.tokens.today:0)+(a.helperTokens?a.helperTokens.today:0),0))}</b> tokens today</span>`
+   :`<span class="offline">Can't reach the monitor. Start it with ./start.sh</span>`;
+}
+
+// ---------------------------------------------------------------- loop
+async function poll(){
+  try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
+    S=d;online=true;if(!selected&&S.agents.length)selected=(S.agents.find(a=>a.status==="busy")||S.agents[0]).id;
+    renderStats();renderPanel();if(document.activeElement?.id!=="addText"||true)renderBoard();renderLog();renderInbox();}
+  catch(e){online=false;renderStats()}
+}
+setInterval(()=>{if(!document.hidden)poll()},3000);poll();
+setInterval(()=>{if(document.hidden)return;tick++;draw();document.getElementById("clock").textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})},120);
+window.addEventListener("resize",draw);loadSprites();
+</script>
+</body>
+</html>

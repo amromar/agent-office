@@ -1,0 +1,8 @@
+{
+  "port": 7317,
+  "handoff_files": [],
+  "log_heading": "5\\.",
+  "session_pattern": "",
+  "tail_bytes": 400000,
+  "relay_model": "haiku"
+}
