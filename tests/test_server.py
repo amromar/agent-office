@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -22,17 +23,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load_server(home):
     """A fresh copy of server.py whose HOME (and so DATA_DIR and CLAUDE) is `home`."""
-    old_home, old_demo = os.environ.get("HOME"), os.environ.pop("AGENT_OFFICE_DEMO", None)
-    os.environ["HOME"] = home
+    keys = ("HOME", "USERPROFILE")  # Windows reads the second one
+    old, old_demo = {k: os.environ.get(k) for k in keys}, os.environ.pop("AGENT_OFFICE_DEMO", None)
+    os.environ.update({k: home for k in keys})
     try:
         spec = importlib.util.spec_from_file_location(f"server_{uuid.uuid4().hex}", os.path.join(ROOT, "server.py"))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
     finally:
-        if old_home is None:
-            os.environ.pop("HOME", None)
-        else:
-            os.environ["HOME"] = old_home
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         if old_demo is not None:
             os.environ["AGENT_OFFICE_DEMO"] = old_demo
     assert mod.DATA_DIR.startswith(home) and mod.CLAUDE.startswith(home), "must never touch the real home"
@@ -182,7 +185,6 @@ class HttpGuards(TempHome):
         status, raw = self.call("GET", "/api/chat?id=" + str(uuid.uuid4()))
         self.assertEqual((status, json.loads(raw)), (200, {"messages": []}))
 
-    @unittest.expectedFailure  # bug: re.match + "$" also accepts an id that ends in a line break
     def test_chat_refuses_an_id_with_a_trailing_line_break(self):
         self.assertEqual(self.call("GET", "/api/chat?id=abcdef12%0A")[0], 400)
 
@@ -261,6 +263,57 @@ class Nicknames(TempHome):
         office = agents(self.IDS[0])
         self.srv.introduce(office)
         self.assertNotRegex(office[0]["alias"] + office[0]["role"], r"[\x00-\x1f\x7f-\x9f]")
+
+
+# ---------------------------------------------------------------- 4. starting Claude Code (a stand-in, also on Windows)
+
+
+class StartingClaude(TempHome):
+    def stand_in(self, reply):
+        """A fake `claude` that writes down what it was given. On Windows a .cmd file, as npm installs it."""
+        folder = os.path.join(self.home, "my tools")
+        os.makedirs(folder)
+        script = os.path.join(folder, "fake.py")
+        with open(script, "w", encoding="utf-8") as f:
+            f.write("import json, os, sys\n"
+                    "got = {'args': sys.argv[1:], 'text': sys.stdin.buffer.read().decode('utf-8'), 'key': os.environ.get('MY_KEY')}\n"
+                    "json.dump(got, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'got.json'), 'w'))\n"
+                    f"print(json.dumps({{'result': {reply!r}}}))\n")
+        path = os.path.join(folder, "claude.cmd" if os.name == "nt" else "claude")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(f'@"{sys.executable}" "{script}" %*\n' if os.name == "nt" else f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
+        os.chmod(path, 0o755)
+        self.srv.CFG["claude_bin"] = path
+        return os.path.join(folder, "got.json")
+
+    def deliver(self, text):
+        self.srv.relay(self.srv.enqueue({"sessionId": "a" * 8, "name": "Invented agent", "text": text}))
+        return self.srv.load_outbox()[0]
+
+    def test_a_message_goes_out(self):
+        os.makedirs(self.srv.CLAUDE)
+        with open(os.path.join(self.srv.CLAUDE, "settings.json"), "w", encoding="utf-8") as f:
+            json.dump({"env": {"MY_KEY": "kept"}}, f)
+        got_path = self.stand_in("SENT")
+        item = self.deliver("Please check the \"orders\" page & tell me. شكرا 100%")
+        self.assertEqual(item["status"], "sent", item)
+        with open(got_path) as f:
+            got = json.load(f)
+        self.assertIn("Please check the \"orders\" page & tell me. شكرا 100%", got["text"])
+        self.assertEqual(got["key"], "kept")
+        self.assertEqual(got["args"][got["args"].index("--tools") + 1], "SendMessage,ListAgents")
+        self.assertEqual(got["args"][-2:], ["--setting-sources", ""])
+
+    def test_a_refusal_says_why(self):
+        self.stand_in("FAILED: no such session")
+        item = self.deliver("Hello")
+        self.assertEqual((item["status"], item["note"]), ("failed", "FAILED: no such session"))
+
+    def test_without_claude_code_the_message_says_so(self):
+        self.srv.find_claude = lambda: None
+        item = self.deliver("Hello")
+        self.assertEqual(item["status"], "failed")
+        self.assertIn("claude_bin", item["note"])
 
 
 if __name__ == "__main__":

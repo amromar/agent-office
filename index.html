@@ -35,11 +35,12 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--lamp)}
 .offline{color:var(--blocked)!important}
 #stage{position:relative;overflow:auto;background:var(--deep)}
 #office{position:relative;min-height:100%}
-canvas#c{display:block;cursor:pointer}
+canvas#bg{position:absolute;left:0;top:0}
+canvas#c{display:block;position:relative;cursor:pointer}
 .bubble{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:#2a2238;font-size:12.5px;line-height:1.3;padding:4px 9px;border-radius:9px 9px 9px 2px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 2px 0 #0008}
 .bubble.done{background:var(--busy)}
-.ping{position:absolute;transform:translate(-50%,-100%);min-width:30px;height:30px;padding:0 8px;border:3px solid #fff;border-radius:16px;background:var(--red);color:#fff;font-weight:700;line-height:24px;text-align:center;pointer-events:none;box-shadow:0 0 0 0 #f0483e99;animation:ping 1.8s ease-out infinite}
-@keyframes ping{70%,100%{box-shadow:0 0 0 16px #f0483e00}}
+.ping{position:absolute;transform:translate(-50%,-100%);min-width:30px;height:30px;padding:0 8px;border:3px solid #fff;border-radius:16px;background:var(--red);color:#fff;font-weight:700;line-height:24px;text-align:center;pointer-events:none}
+#over.blink .ping{box-shadow:0 0 0 8px #f0483e55} /* switched by step(): an endless CSS animation keeps the whole browser drawing */
 .note{position:absolute;left:50%;top:24px;transform:translateX(-50%);background:var(--ink);color:#2a2238;padding:12px 16px;border-radius:10px;max-width:min(440px,90%);text-align:center}
 .note button{display:block;margin:10px auto 0;background:#2a2238;color:var(--ink);border:0;border-radius:7px;padding:6px 14px}
 .page{padding:22px}
@@ -64,7 +65,7 @@ input,textarea,select{background:var(--deep);border:1px solid var(--line);border
 .row .side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12px;color:var(--dim);align-self:start;padding-top:3px;min-width:44px}
 .count{min-width:23px;height:23px;padding:0 7px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:13px;line-height:23px;text-align:center}
 .av{position:relative;width:54px;height:54px;flex:none}
-.av canvas{width:100%;height:100%;border-radius:50%;background:#51456f;display:block}
+.av img{width:100%;height:100%;border-radius:50%;background:#51456f;display:block}
 .av i{position:absolute;right:0;bottom:1px;width:15px;height:15px;border-radius:50%;border:3px solid var(--card);background:var(--c)}
 .empty{color:var(--dim);font-size:14px;padding:10px}
 
@@ -157,7 +158,6 @@ form.add button,.todo button{border-radius:9px;background:var(--ink);border:0;co
 @media (max-width:1240px){.stats .tok{display:none}}
 @media (max-width:1050px){body{grid-template-columns:minmax(0,1fr) 340px}.stats{display:none}}
 @media (max-width:760px){body{grid-template:56px minmax(0,38dvh) minmax(0,1fr)/minmax(0,1fr)}header{gap:10px;padding:0 10px}#logo{height:13px}nav{overflow:auto}nav button{padding:4px 8px 0}#chat{border-left:0;border-top:4px solid var(--wood)}.page{padding:14px}}
-@media (prefers-reduced-motion:reduce){.ping{animation:none}}
 </style>
 </head>
 <body>
@@ -172,7 +172,7 @@ form.add button,.todo button{border-radius:9px;background:var(--ink);border:0;co
   <div class="stats" id="stats"></div>
 </header>
 <main id="stage">
-  <div id="office"><canvas id="c" role="img" aria-label="Pixel office with every agent at a desk. The chat list has the same agents."></canvas><div id="over"></div><div class="note" id="note" hidden></div></div>
+  <div id="office"><canvas id="bg" aria-hidden="true"></canvas><canvas id="c" role="img" aria-label="Pixel office with every agent at a desk. The chat list has the same agents."></canvas><div id="over"></div><div class="note" id="note" hidden></div></div>
   <div id="day" class="page" hidden></div>
   <div id="board" class="page" hidden></div>
   <div id="log" class="page log" hidden></div>
@@ -235,7 +235,7 @@ function loadSprites(){
 }
 function nextSprite(){
   while(SPR.busy<4&&SPR.want.length){const n=SPR.want.shift(),im=new Image();SPR.busy++;
-    im.onload=()=>{SPR.busy--;try{if(n.endsWith(".png"))SPR.box[n]=bbox(im)}catch(e){SPR.box[n]={x:0,y:0,w:im.width,h:im.height}}SPR.img[n]=im;listSig=headSig="";if(open)renderThread();else renderList();nextSprite()};
+    im.onload=()=>{SPR.busy--;try{if(n.endsWith(".png"))SPR.box[n]=bbox(im)}catch(e){SPR.box[n]={x:0,y:0,w:im.width,h:im.height}}SPR.img[n]=im;listSig=headSig="";if(open)renderThread();else renderList();draw();nextSprite()};
     im.onerror=()=>{SPR.busy--;const k=++SPR.tries[n];setTimeout(()=>{SPR.want.push(n);nextSprite()},Math.min(10000,400*k));nextSprite()};
     im.src="/sprites/"+n+(SPR.tries[n]?"?again="+SPR.tries[n]:"")}
 }
@@ -249,8 +249,10 @@ const bg=n=>(daytime()&&SPR.img[n.replace(".jpeg","-day.jpeg")])||SPR.img[n];
 const personOf=a=>1+hash(a.id)%6;
 function sp(person,pose){const order={ask:["ask","stand","walk","sip","work"],cheer:["cheer","walk","stand","work"],work:["work"],sip:["sip","work"],stand:["stand","walk","sip","work"],walk:["walk","stand","work"]}[pose];
   for(const k of order){const n=`p${person}-${k}.png`;if(SPR.img[n])return n}return null}
-function avatar(c,a){const n=`p${personOf(a)}-stand.png`,im=SPR.img[n],b=SPR.box[n];c.width=c.height=108;if(!im)return;
-  const g=c.getContext("2d"),s=b.h*.36;g.imageSmoothingQuality="high";g.drawImage(im,b.x+b.w*.5-s/2,b.y-s*.06,s,s,0,0,108,108)}
+const faces={}; // one small picture per person, shared by every row that shows them
+function avatar(el,a){const who=personOf(a),n=`p${who}-stand.png`,im=SPR.img[n],b=SPR.box[n];if(!im)return;
+  if(!faces[who]){const c=document.createElement("canvas");c.width=c.height=108;const g=c.getContext("2d"),s=b.h*.36;g.imageSmoothingQuality="high";g.drawImage(im,b.x+b.w*.5-s/2,b.y-s*.06,s,s,0,0,108,108);faces[who]=c.toDataURL()}
+  el.src=faces[who]}
 
 // ---------------------------------------------------------------- the office
 // [picture, top, floor line, bottom, lamps (x,y), string lights y], in pixels of the artwork
@@ -279,61 +281,90 @@ function plan(W,H){
   rows=best.r;return{sc:best.sc,per:best.per,H:y};
 }
 function glow(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,"transparent");ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1}
+let ratio=1;const scaled=new Map(); // every picture is scaled once and then copied pixel for pixel
 function drawSprite(name,cx,floor,k,flip){const im=SPR.img[name],b=SPR.box[name];if(!im)return null;
-  const w=b.w*k,h=b.h*k;ctx.save();if(flip){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0)}
-  ctx.drawImage(im,b.x,b.y,b.w,b.h,cx-w/2,floor-h,w,h);ctx.restore();return{top:floor-h,w,h}}
+  const w=b.w*k,h=b.h*k,key=name+k+flip;let c=scaled.get(key);
+  if(!c){c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*ratio));c.height=Math.max(1,Math.round(h*ratio));const g=c.getContext("2d",SOFT);g.imageSmoothingQuality="high";
+    if(flip){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(im,b.x,b.y,b.w,b.h,0,0,c.width,c.height);scaled.set(key,c)}
+  const px=v=>Math.round(v*ratio)/ratio;ctx.drawImage(c,px(cx-w/2),px(floor-h),c.width/ratio,c.height/ratio);return{top:floor-h,w,h}}
 function plate(cx,y,text,on,s){const t=text.toUpperCase(),w=(ptw(t)+8)*s;ctx.save();ctx.translate(Math.round(cx-w/2),Math.round(y));ctx.scale(s,s);
   ctx.fillStyle="#1b1010";ctx.fillRect(0,1,w/s,9);ctx.fillStyle=on?"#ffc46b":"#8a5538";ctx.fillRect(0,0,w/s,9);ctx.fillStyle=on?"#ffdf9f":"#5a3322";ctx.fillRect(1,1,w/s-2,7);
   ptext(4,2,t,on?"#2a1a12":"#f6ecdc");ctx.restore()}
+// Two layers. The room (pictures, lamps, clock) is painted again only when it changes. The people are painted per
+// floor, and between updates only the floors where something moves.
+const SOFT={willReadFrequently:true}; // keeps the drawing in normal memory: little moves, so the graphics card would only cost more
+let view=null,roomSig="";
 function draw(){
-  if(tab!=="office")return;
-  const W=stage.clientWidth,H=stage.clientHeight,dpr=window.devicePixelRatio||1;if(!W||!H)return;
+  if(tab!=="office"||document.hidden)return;
+  const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;
   const noPics=loaded&&SPR.missing,note=$("note");
   note.hidden=!(noPics||loaded&&!S.agents.length);
   if(!note.hidden){const t=noPics?"The office pictures are missing. Copy the whole folder, with “sprites” in it, and run the start script again.":"No agents are running. Start Claude Code in any terminal and it takes a desk here.";if(note.textContent!==t)note.textContent=t}
   if(!SPR.img["office.jpeg"]||!SPR.img["roof.jpeg"])return;
-  const{sc,per,H:full}=plan(W,H);
-  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(full*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(full*dpr);cv.style.width=W+"px";cv.style.height=full+"px"}
-  ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingQuality="high";
-  const over=[];boxes=[];const slot=W/per,dark=!(daytime()&&SPR.img["office-day.jpeg"]),t=tick;
-  rows.forEach((r,ri)=>{const a=r.a,im=bg(a.pic),u=im.width/ART,X=x=>(x-r.x0)*sc,Y=y=>r.y+(y-a.t)*sc;
+  const{sc,per,H:full}=plan(W,H),dpr=Math.min(2,window.devicePixelRatio||1),k=112*sc/(SPR.box["p1-work.png"]||{h:300}).h;
+  if(!view||view.k!==k||ratio!==dpr)scaled.clear();
+  ratio=dpr;view={W,full,sc,k,slot:W/per,ps:plateScale(sc),dark:!(daytime()&&SPR.img["office-day.jpeg"])};
+  const w=Math.round(W*dpr),h=Math.round(full*dpr);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cv.style.width=W+"px";cv.style.height=full+"px"}
+  const sig=JSON.stringify([w,h,sc,new Date().getHours(),new Date().getMinutes(),!!SPR.img["office-day.jpeg"],!!SPR.img["roof-day.jpeg"],rows.map(r=>[r.y,r.h])]);
+  if(sig!==roomSig){roomSig=sig;paintRoom()}
+  rows.forEach(paintFloor);overlay();
+}
+function step(){
+  if(tab!=="office"||document.hidden||!document.hasFocus()||!view)return; // nobody is looking: stand still
+  const lamps=tick>>3;tick+=2;const blink=lamps!==tick>>3;let any=false;
+  if(blink)$("over").classList.toggle("blink");
+  rows.forEach((r,ri)=>{if(r.moves||blink&&r.blinks){paintFloor(r,ri);any=true}});
+  if(any)overlay();
+}
+function paintRoom(){
+  const{W,full,sc,dark}=view,bgc=$("bg"),q=Math.min(1.5,ratio); // the artwork is 1493 pixels wide: more would only cost memory
+  bgc.width=Math.round(W*q);bgc.height=Math.round(full*q);bgc.style.width=W+"px";bgc.style.height=full+"px";
+  ctx=bgc.getContext("2d",{alpha:false,...SOFT});ctx.setTransform(q,0,0,q,0,0);ctx.imageSmoothingQuality="high";
+  rows.forEach(r=>{const a=r.a,im=bg(a.pic),u=im.width/ART,X=x=>(x-r.x0)*sc,Y=y=>r.y+(y-a.t)*sc;
     ctx.drawImage(im,r.x0*u,a.t*u,W/sc*u,(a.f-a.t)*u,0,r.y,W,r.wall);
     ctx.drawImage(im,r.x0*u,(a.f+2)*u,W/sc*u,(a.b-a.f-6)*u,0,r.y+r.wall,W,r.depth);
     const g=ctx.createLinearGradient(0,r.y+r.wall,0,r.y+r.h);g.addColorStop(0,"rgba(20,10,24,.5)");g.addColorStop(.4,"rgba(20,10,24,.05)");g.addColorStop(1,"rgba(20,10,24,.35)");ctx.fillStyle=g;ctx.fillRect(0,r.y+r.wall,W,r.depth);
     ctx.fillStyle="#100d1c";ctx.fillRect(0,r.y+r.h-Math.max(3,5*sc),W,Math.max(3,5*sc));
     if(dark){ctx.globalCompositeOperation="lighter";
-      a.lamps.forEach(([x,y],i)=>{const f=.2+.02*Math.sin(t/9+i*2+ri);glow(X(x),Y(y)+26*sc,130*sc,"#ffb45a",f);glow(X(x),r.y+r.wall+r.depth*.4,150*sc,"#ff9a45",f*.55)});
-      for(let i=0;i<51;i++){const x=X(23+i*29.2);if(x<-20||x>W+20)continue;glow(x,Y(a.bulbs),13*sc,"#ffcf70",.28+.22*Math.sin(t/6+i*1.9+ri))}
+      a.lamps.forEach(([x,y])=>{glow(X(x),Y(y)+26*sc,130*sc,"#ffb45a",.2);glow(X(x),r.y+r.wall+r.depth*.4,150*sc,"#ff9a45",.11)});
+      for(let i=0;i<51;i++){const x=X(23+i*29.2);if(x>-20&&x<W+20)glow(x,Y(a.bulbs),13*sc,"#ffcf70",.2+hash("b"+i+a.t)%100*.003)}
       ctx.globalCompositeOperation="source-over"}
-    a.racks.forEach(([x,y],j)=>{for(let i=0;i<12;i++)if(hash(i+"|"+j+ri+(t>>3))%3===0){ctx.fillStyle=i%5?"#6dffa8":"#ffc46b";ctx.fillRect(X(x+5+(i%2)*9+(i%3)*3),Y(y+(i>>1)*13.6),2.6*sc,2.2*sc)}});
     if(a.clock){const d=new Date(),cx=X(a.clock[0]),cy=Y(a.clock[1]);ctx.fillStyle="#e9e6ee";ctx.beginPath();ctx.arc(cx,cy,12*sc,0,7);ctx.fill();ctx.strokeStyle="#2a2238";ctx.lineCap="round";
       [[d.getHours()/12+d.getMinutes()/720,6.5,2.4],[d.getMinutes()/60,10,1.7]].forEach(([f,l,w])=>{ctx.lineWidth=w*sc;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.sin(f*6.2832)*l*sc,cy-Math.cos(f*6.2832)*l*sc);ctx.stroke()})}
-    const k=112*sc/(SPR.box["p1-work.png"]||{h:300}).h,ps=plateScale(sc);
-    r.agents.forEach((ag,i)=>{const cx=slot*(i+.5),who=personOf(ag),n=needs(ag),busy=ag.status==="busy",lit=inSpot(ag),cheer=justDone(ag),fl=r.floor;
-      ctx.globalAlpha=lit?1:.22;
-      if(open===ag.id){ctx.save();ctx.globalAlpha=.55;ctx.translate(cx,fl);ctx.scale(1,.2);const g=ctx.createRadialGradient(0,0,0,0,0,105*sc);g.addColorStop(0,"#ffd98a");g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.fillRect(-110*sc,-110*sc,220*sc,220*sc);ctx.restore();ctx.globalAlpha=lit?1:.22}
-      const shade=(x,w)=>{ctx.fillStyle="rgba(10,6,16,.38)";ctx.beginPath();ctx.ellipse(x,fl,w/2,w*.075,0,0,7);ctx.fill()};
-      shade(cx+6*sc,118*sc);
-      if(!busy)drawSprite("desk.png",cx+14*sc,fl+2,k,false);
-      // working = typing, thinking = coffee at the desk, needs you = standing, nothing to do = walking
-      const pose=busy?(ag.activity?"work":"sip"):n?"ask":cheer?"cheer":"walk";let x=busy?cx:cx-58*sc,flip=false;
-      if(pose==="walk"||cheer&&!SPR.img[`p${who}-cheer.png`]){const ph=((t+hash(ag.id)%400)%400)/400,tri=ph<.5?ph*2:2-ph*2;x=cx+(tri-.5)*120*sc;flip=ph>=.5}
-      const name=sp(who,pose),bob=pose==="walk"&&t%6<3?1:0,d=name&&drawSprite(name,x,fl+2-bob,k*(busy?1:.86),flip);
-      if(busy&&dark&&lit){ctx.globalCompositeOperation="lighter";glow(cx+26*sc,fl-72*sc,46*sc,"#4fc3ff",.2+.07*Math.sin(t/3+i*2));ctx.globalCompositeOperation="source-over"}
-      (ag.subagents||[]).filter(s=>!s.finished).slice(0,2).forEach((s,j)=>{const hn=sp(1+hash(s.id)%6,"walk");if(hn)drawSprite(hn,cx+(70-j*16)*sc,fl+5,k*.5,j%2===1)});
-      const top=d?d.top:fl-100*sc;
-      if(groupOf(ag)==="free"&&!cheer&&(S.now-(ag.lastWrite||0))>5400){ctx.save();ctx.translate(x+10*sc+(t>>3)%3*3,top-12-(t>>3)%3*4);ctx.scale(2,2);ptext(0,0,"Z","#b9c8ff");ctx.restore()}
-      const room=Math.floor((slot-14)/4/ps)-2,nm=label(ag);plate(cx,fl+6*sc,nm.length>room?nm.slice(0,room-1)+".":nm,open===ag.id,ps);
-      ctx.globalAlpha=1;boxes.push({id:ag.id,x:cx-slot/2,y:r.y,w:slot,h:r.h});
-      if(!lit)return;
-      if(n)over.push(["ping",x,top-5,n]);
-      else if(busy&&ag.activity)over.push(["bubble",cx,top-5,ag.activity,Math.min(210,slot-10)]);
-      else if(cheer)over.push(["bubble done",cx,top-5,"Done",100]);
-    });
-    if(r.name){ctx.font="600 13px ui-rounded,'Segoe UI',system-ui";const w=ctx.measureText(r.name).width;ctx.fillStyle="rgba(16,13,28,.82)";ctx.beginPath();ctx.roundRect(10,r.y+10,w+20,25,7);ctx.fill();ctx.fillStyle="#f6ecdc";ctx.fillText(r.name,20,r.y+27)}
   });
-  if(dark&&!still)for(let i=0;i<26;i++){const x=(hash("d"+i)%997/997*W+Math.sin((t+i*40)/50)*18),y=full-((t*.35+hash("y"+i)%full)%full);ctx.fillStyle="#ffdf9f";ctx.globalAlpha=.16+.14*Math.sin(t/12+i);ctx.fillRect(x,y,2,2)}
-  ctx.globalAlpha=1;
+}
+function paintFloor(r,ri){
+  const{W,sc,k,slot,ps,dark}=view,a=r.a,t=tick,X=x=>(x-r.x0)*sc,Y=y=>r.y+(y-a.t)*sc;
+  ctx=cv.getContext("2d",SOFT);ctx.setTransform(ratio,0,0,ratio,0,0);ctx.save();ctx.beginPath();ctx.rect(0,r.y,W,r.h);ctx.clip();ctx.clearRect(0,r.y,W,r.h);
+  r.over=[];r.boxes=[];r.moves=false;r.blinks=a.racks.length>0;
+  a.racks.forEach(([x,y],j)=>{for(let i=0;i<12;i++)if(hash(i+"|"+j+ri+(t>>3))%3===0){ctx.fillStyle=i%5?"#6dffa8":"#ffc46b";ctx.fillRect(X(x+5+(i%2)*9+(i%3)*3),Y(y+(i>>1)*13.6),2.6*sc,2.2*sc)}});
+  r.agents.forEach((ag,i)=>{const cx=slot*(i+.5),who=personOf(ag),n=needs(ag),busy=ag.status==="busy",lit=inSpot(ag),cheer=justDone(ag),fl=r.floor;
+    ctx.globalAlpha=lit?1:.22;
+    if(open===ag.id){ctx.save();ctx.globalAlpha=.55;ctx.translate(cx,fl);ctx.scale(1,.2);const g=ctx.createRadialGradient(0,0,0,0,0,105*sc);g.addColorStop(0,"#ffd98a");g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.fillRect(-110*sc,-110*sc,220*sc,220*sc);ctx.restore();ctx.globalAlpha=lit?1:.22}
+    ctx.fillStyle="rgba(10,6,16,.38)";ctx.beginPath();ctx.ellipse(cx+6*sc,fl,59*sc,118*sc*.075,0,0,7);ctx.fill();
+    if(!busy)drawSprite("desk.png",cx+14*sc,fl+2,k,false);
+    // working = typing, thinking = coffee at the desk, needs you = standing, nothing to do = walking
+    const pose=busy?(ag.activity?"work":"sip"):n?"ask":cheer?"cheer":"walk";let x=busy?cx:cx-58*sc,flip=false;
+    if(pose==="walk"||cheer&&!SPR.img[`p${who}-cheer.png`]){r.moves=true;const ph=((t+hash(ag.id)%400)%400)/400,tri=ph<.5?ph*2:2-ph*2;x=cx+(tri-.5)*120*sc;flip=ph>=.5}
+    const name=sp(who,pose),bob=pose==="walk"&&t%6<3?1:0,d=name&&drawSprite(name,x,fl+2-bob,k*(busy?1:.86),flip);
+    if(busy&&dark&&lit){r.blinks=true;ctx.globalCompositeOperation="lighter";glow(cx+26*sc,fl-72*sc,46*sc,"#4fc3ff",.14+hash(ag.id+(t>>3))%100*.0013);ctx.globalCompositeOperation="source-over"}
+    ctx.globalAlpha=lit?1:.22;
+    (ag.subagents||[]).filter(s=>!s.finished).slice(0,2).forEach((s,j)=>{const hn=sp(1+hash(s.id)%6,"walk");if(hn)drawSprite(hn,cx+(70-j*16)*sc,fl+5,k*.5,j%2===1)});
+    const top=d?d.top:fl-100*sc;
+    if(groupOf(ag)==="free"&&!cheer&&(S.now-(ag.lastWrite||0))>5400){ctx.save();ctx.translate(x+10*sc+(t>>3)%3*3,top-12-(t>>3)%3*4);ctx.scale(2,2);ptext(0,0,"Z","#b9c8ff");ctx.restore()}
+    const room=Math.floor((slot-14)/4/ps)-2,nm=label(ag);plate(cx,fl+6*sc,nm.length>room?nm.slice(0,room-1)+".":nm,open===ag.id,ps);
+    ctx.globalAlpha=1;r.boxes.push({id:ag.id,x:cx-slot/2,y:r.y,w:slot,h:r.h});
+    if(!lit)return;
+    if(n)r.over.push(["ping",x,top-5,n]);
+    else if(busy&&ag.activity)r.over.push(["bubble",cx,top-5,ag.activity,Math.min(210,slot-10)]);
+    else if(cheer)r.over.push(["bubble done",cx,top-5,"Done",100]);
+  });
+  if(r.name){ctx.font="600 13px ui-rounded,'Segoe UI',system-ui";const w=ctx.measureText(r.name).width;ctx.fillStyle="rgba(16,13,28,.82)";ctx.beginPath();ctx.roundRect(10,r.y+10,w+20,25,7);ctx.fill();ctx.fillStyle="#f6ecdc";ctx.fillText(r.name,20,r.y+27)}
+  ctx.restore();
+}
+function overlay(){
+  const W=view.W,over=rows.flatMap(r=>r.over);boxes=rows.flatMap(r=>r.boxes);
   const sig=JSON.stringify(over.map(o=>[o[0],Math.round(o[1]/3),Math.round(o[2]/3),o[3]]));
   if(sig!==overSig){overSig=sig;$("over").innerHTML=over.map(o=>{const h=o[4]?Math.min(o[4],String(o[3]).length*7.2+18)/2:16;return `<div class="${o[0]}" style="left:${Math.max(h+4,Math.min(W-h-4,o[1]))}px;top:${Math.max(32,o[2])}px${o[4]?`;max-width:${o[4]}px`:""}">${esc(o[3])}</div>`}).join("")}
 }
@@ -349,12 +380,12 @@ function renderList(){
   const sig=JSON.stringify([list.map(a=>[a.id,label(a),a.role,last(a),needs(a),statusOf(a)[1]]),Math.floor((S.now||0)/60),loaded]);
   if(sig===listSig||pressing)return;listSig=sig;
   const f=document.activeElement?.dataset?.open,y=$("rows").scrollTop;
-  $("rows").innerHTML=list.map(a=>{const n=needs(a);return `<button class="row${n?" need":""}" data-open="${a.id}"><span class="av" style="--c:${statusOf(a)[1]}"><canvas></canvas><i></i></span>
+  $("rows").innerHTML=list.map(a=>{const n=needs(a);return `<button class="row${n?" need":""}" data-open="${a.id}"><span class="av" style="--c:${statusOf(a)[1]}"><img alt=""><i></i></span>
     <span style="min-width:0"><span class="who"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span></span><span class="last" style="display:block">${esc(last(a))}</span></span>
     <span class="side"><span>${a.lastWrite?(S.now-a.lastWrite<79200?clock(a.lastWrite*1000):ago(a.lastWrite).replace(" ago","")):""}</span>${n?`<span class="count">${n}<span class="sr"> need your answer</span></span>`:`<span class="sr">${statusOf(a)[0]}</span>`}</span></button>`}).join("")
     ||`<p class="empty">${!loaded?"Opening the office…":S.agents.length?"No agent matches.":"Your agents show up here as soon as one is running."}</p>`;
   $("rows").scrollTop=y;
-  $("rows").querySelectorAll(".row").forEach(b=>{avatar(b.querySelector("canvas"),agent(b.dataset.open));b.onclick=()=>openChat(b.dataset.open)});
+  $("rows").querySelectorAll(".row").forEach(b=>{avatar(b.querySelector(".av img"),agent(b.dataset.open));b.onclick=()=>openChat(b.dataset.open)});
   if(f)$("rows").querySelector(`[data-open="${f}"]`)?.focus();
 }
 
@@ -398,8 +429,8 @@ function renderThread(){
   const a=agent(open);if(!a)return closeChat();
   const[st,col]=statusOf(a),hs=JSON.stringify([label(a),a.role,st,moreOpen,moreOpen&&Math.floor(S.now/60)]);
   if(hs!==headSig&&!pressing){headSig=hs;
-    $("head").innerHTML=`<button class="ghost" id="back" aria-label="Back to all chats">‹</button><span class="av" style="--c:${col}"><canvas></canvas><i></i></span><span class="txt"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span>, ${st.toLowerCase()}</span><button class="ghost" id="info" aria-expanded="${moreOpen}">Profile</button>`;
-    avatar($("head").querySelector("canvas"),a);$("back").onclick=closeChat;$("info").onclick=()=>{moreOpen=!moreOpen;headSig="";renderThread()};
+    $("head").innerHTML=`<button class="ghost" id="back" aria-label="Back to all chats">‹</button><span class="av" style="--c:${col}"><img alt=""><i></i></span><span class="txt"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span>, ${st.toLowerCase()}</span><button class="ghost" id="info" aria-expanded="${moreOpen}">Profile</button>`;
+    avatar($("head").querySelector(".av img"),a);$("back").onclick=closeChat;$("info").onclick=()=>{moreOpen=!moreOpen;headSig="";renderThread()};
     const typing=$("more").contains(document.activeElement)&&document.activeElement.tagName==="INPUT";
     $("more").hidden=!moreOpen;if(moreOpen&&!typing)profile(a)}
   const n=needs(a),todos=(S.tasks||[]).filter(t=>!t.done),busy=S.agents.filter(b=>b.id!==a.id&&b.status==="busy"),q=a.ask||{questions:[]};
@@ -548,13 +579,17 @@ function render(){renderStats();if(open)renderThread();else renderList();if(tab=
 
 // ---------------------------------------------------------------- loop
 async function poll(){
+  last=Date.now();
   try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;S=await r.json();settle(S.agents);online=loaded=true}
   catch(e){online=false;renderStats();return}
   loadSprites();render();announce();if(open)loadChat();
 }
 {const c=$("logo");c.width=ptw("AGENT OFFICE");c.height=5;ctx=c.getContext("2d");ptext(0,0,"AGENT OFFICE","#ffd28a")}
-let beat=0;setInterval(()=>{if(!document.hidden||++beat%5===0)poll()},3000);poll(); // slower in the background, for notifications
-setInterval(()=>{if(document.hidden)return;if(!still)tick++;draw()},110);
+// How often to look for news, in seconds: in use, visible next to another window, or in the background (faster there with notifications on).
+let last=0;const pace=()=>document.hidden?(wantNotify&&canNotify()?15:30):document.hasFocus()?3:6;
+setInterval(()=>{if(Date.now()-last>=pace()*1000-100)poll()},1000);poll();
+if(!still)setInterval(step,200);
+const back=()=>{if(!document.hidden&&Date.now()-last>1000)poll()};addEventListener("focus",back);document.addEventListener("visibilitychange",back);
 new ResizeObserver(draw).observe(stage);
 </script>
 </body>
