@@ -104,6 +104,7 @@ input,textarea,select{background:var(--deep);border:1px solid var(--line);border
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts button,.acts select{background:var(--deep);border:1px solid var(--line);border-radius:17px;padding:5px 13px;font-size:14px;max-width:100%}
 .acts button:hover,.acts select:hover{border-color:var(--lamp)}
+.pick{display:flex;width:100%;gap:6px}.pick select{flex:1;min-width:0}.pick button{flex:none}.acts button:disabled{opacity:.55;cursor:default;border-color:var(--line)}
 .acts .go{background:var(--busy);border-color:var(--busy);color:#12261a;font-weight:600}
 #say{display:flex;gap:8px;padding:10px 14px 14px;align-items:flex-end}
 #say textarea{flex:1;min-width:0;resize:none;max-height:150px;min-height:42px;border-radius:21px;padding:9px 15px;field-sizing:content}
@@ -358,7 +359,7 @@ function renderList(){
 }
 
 // ---------------------------------------------------------------- one conversation
-const drafts={};let chat=[],chatSig="",headSig="",actSig="",moreOpen=false;
+const drafts={};let chat=[],chatSig="",headSig="",actSig="",actFor=null,moreOpen=false;
 function openChat(id){
   if(open)drafts[open]=$("draft").value;
   open=id;chat=[];chatSig=headSig=actSig="";moreOpen=false;const a=agent(id);if(!a)return closeChat();
@@ -403,14 +404,16 @@ function renderThread(){
     $("more").hidden=!moreOpen;if(moreOpen&&!typing)profile(a)}
   const n=needs(a),todos=(S.tasks||[]).filter(t=>!t.done),busy=S.agents.filter(b=>b.id!==a.id&&b.status==="busy"),q=a.ask||{questions:[]};
   const as=JSON.stringify([a.id,n,a.stopped,q,a.status==="busy",todos.map(t=>t.id),busy.map(b=>[b.id,label(b)])]);
-  if(as===actSig||pressing||document.activeElement?.closest?.("#act select"))return;actSig=as;
-  const extras=`<button data-act="status">Ask for status</button>${todos.length?`<select data-do="task" aria-label="Give it one of my to-dos"><option value="">Give a to-do</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select>`:""}${a.status!=="busy"&&!n&&busy.length?`<select data-do="help" aria-label="Ask it to help another agent"><option value="">Help another agent</option>${busy.map(b=>`<option value="${b.id}">${esc(label(b))}, ${esc(b.role)}</option>`).join("")}</select>`:""}`;
+  if(as===actSig||pressing||document.activeElement?.closest?.("#act select")||actFor===a.id&&!n&&[...$("act").querySelectorAll("select")].some(s=>s.value))return;actFor=a.id; // keep what you picked
+ actSig=as;
+  const extras=`<button data-act="status">Ask for status</button>${todos.length?`<span class="pick"><select data-do="task" aria-label="One of my to-dos"><option value="">Give a to-do</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select><button disabled>Give it</button></span>`:""}${a.status!=="busy"&&!n&&busy.length?`<span class="pick"><select data-do="help" aria-label="Agent to help"><option value="">Help another agent</option>${busy.map(b=>`<option value="${b.id}">${esc(label(b))}, ${esc(b.role)}</option>`).join("")}</select><button disabled>Ask to help</button></span>`:""}`;
   $("act").innerHTML=!n?`<div class="acts">${extras}</div>`:`<div class="need"><h3><span class="count">${n}</span>${a.stopped?"Stopped by an error":"Needs your answer"}</h3>
     <div class="q">${a.stopped?esc(a.stopped):q.questions.map((x,i)=>`<div>${esc(x)}</div>${((q.options||[])[i]||[]).length?`<ol>${q.options[i].map(o=>`<li>${esc(o)}</li>`).join("")}</ol>`:""}`).join("")}</div>${q.dialog&&!a.stopped?`<div class="rec"><b>Answer this in its terminal tab</b> (${esc(a.nick||a.name)}). Messages you send here wait until you do.</div>`:""}${q.rec&&!a.stopped?`<div class="rec"><b>It recommends:</b> ${esc(q.rec)}</div>`:""}
     <div class="acts">${a.stopped?'<button class="go" data-act="retry">Try again</button>':q.dialog?"":(q.rec?'<button class="go" data-act="rec">Go with it</button>':'<button class="go" data-act="askrec">Ask what it recommends</button>')+'<button data-act="yes">Yes</button><button data-act="no">No</button>'}${q.dialog&&!a.stopped?"":'<button data-act="hide">Not now</button>'}</div></div>`;
   $("act").querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;if(k==="hide"){markSeen(a);render()}else send(a,TEMPL[k],b.textContent)});
-  $("act").querySelectorAll("[data-do]").forEach(s=>s.onchange=()=>{if(!s.value)return;const v=s.value;s.blur();
-    if(s.dataset.do==="task")send(a,TEMPL.task(S.tasks.find(t=>t.id===v).text),"to-do");else{const b=agent(v);if(b)send(a,TEMPL.help(b),"help "+b.name)}});
+  $("act").querySelectorAll("[data-do]").forEach(s=>{const go=s.nextElementSibling;s.onchange=()=>{go.disabled=!s.value;go.classList.toggle("go",!!s.value)};
+    go.onclick=()=>{const v=s.value;s.value="";s.onchange();actSig="";
+      if(s.dataset.do==="task"){const t=S.tasks.find(t=>t.id===v);if(t)send(a,TEMPL.task(t.text),"to-do")}else{const b=agent(v);if(b)send(a,TEMPL.help(b),"help "+b.name);else toast("That agent isn't running any more.")}}});
 }
 function profile(a){
   const subs=a.subagents||[],run=subs.filter(s=>!s.finished),done=subs.filter(s=>s.finished);

@@ -87,7 +87,7 @@ Copy `config.example.json` to `config.json` (`start.sh` does this for you) and e
 
 ## Answering an agent from the page (optional)
 
-You can answer with one click, for example "Go with it" or "Yes", or type your own text (Enter sends it, Shift+Enter starts a new line). You can also give an agent one of your to-dos.
+You can answer with one click, for example "Go with it" or "Yes", or type your own text (Enter sends it, Shift+Enter starts a new line). You can also pick one of your to-dos and press **Give it**, or pick a busy agent and press **Ask to help**.
 
 Agents run in their own terminals, and a web page can't type into them. So each answer is delivered by a short `claude -p` run. It uses Claude Code's messaging between sessions (the `SendMessage` tool) to pass your text to that session.
 
