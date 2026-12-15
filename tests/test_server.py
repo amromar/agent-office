@@ -326,5 +326,12 @@ class StartingClaude(TempHome):
         self.assertIn("claude_bin", item["note"])
 
 
+class Approvals(TempHome):
+    def test_risky_questions_need_a_yes_in_the_terminal(self):
+        for text, want in (("Shall I push this to GitHub?", True), ("It is ready. Can I delete the old table?", True),
+                           ("I pushed it. Do you want daily or instant alerts?", False), ("I will deploy later.", False)):
+            self.assertEqual(self.srv.parse_ask(text, {}, False)["approve"], want, text)
+
+
 if __name__ == "__main__":
     unittest.main()

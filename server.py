@@ -345,6 +345,11 @@ def sentences(text):
     return [p.strip(" -•\t") for p in parts if len(p.strip()) > 3]
 
 
+# Steps an agent should only take on a yes typed in its own terminal: a message from this page reaches it through
+# another session, and Claude Code doesn't count that as your approval.
+APPROVE_RE = re.compile(r"\b(push|publish|deploy|release|merge|delete|remove|erase|wipe|overwrite|permissions?|go live)\b", re.I)
+
+
 def parse_ask(full, tail, waiting):
     """waiting = a question box or a permission prompt is open in the terminal. Messages wait behind it."""
     if waiting or tail.get("tool") == "AskUserQuestion":
@@ -356,7 +361,8 @@ def parse_ask(full, tail, waiting):
     ss = sentences(full)
     qs = [x for x in ss if x.endswith("?")][-4:]
     recs = [x for x in ss if REC_RE.search(x)][-2:]
-    return {"questions": [short(q, 260) for q in qs], "rec": short(" ".join(recs), 400) if recs else None, "dialog": False}
+    return {"questions": [short(q, 260) for q in qs], "rec": short(" ".join(recs), 400) if recs else None, "dialog": False,
+            "approve": any(APPROVE_RE.search(q) for q in qs)}
 
 
 # ---------------------------------------------------------------- token usage (incremental)

@@ -2,6 +2,10 @@
 
 To update, see [Update](README.md#update) in the README.
 
+## Unreleased
+
+- When an agent asks to push, publish, deploy, merge, delete or similar, the page now tells you to type your yes in its terminal tab and hides the buttons that say yes. Claude Code doesn't count a message from this page as your approval for such steps.
+
 ## 1.2.1 (15 December 2026)
 
 ### Lighter
