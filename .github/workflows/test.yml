@@ -1,0 +1,35 @@
+# Installs Agent Office the way a person does, then checks that every picture arrives.
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install with start.ps1
+        shell: powershell
+        run: ./start.ps1
+      - name: Every picture arrives, all asked for at once
+        run: python tests/check_pictures.py 7317
+      - name: Screenshot of the demo office
+        shell: pwsh
+        run: |
+          $env:AGENT_OFFICE_PORT = "7391"
+          Start-Process python -ArgumentList "server.py","--demo" -WindowStyle Hidden
+          Start-Sleep 3
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          Start-Process $edge -Wait -ArgumentList "--headless=new","--disable-gpu","--no-first-run","--user-data-dir=$env:RUNNER_TEMP\edge","--window-size=1440,900","--timeout=8000","--screenshot=$env:GITHUB_WORKSPACE\windows.png","http://localhost:7391/"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-screenshot, path: windows.png }
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          AGENT_OFFICE_PORT=7391 python3 server.py --demo &
+          sleep 2
+          python3 tests/check_pictures.py 7391

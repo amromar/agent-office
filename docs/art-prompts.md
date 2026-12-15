@@ -23,6 +23,14 @@ Files: `p1-cheer.png` to `p6-cheer.png`. Attach the same `-stand.png` pictures.
 
 > Edit the attached pixel-art character. Keep exactly the same person, face, hair, headphones, clothes, colours, outline thickness, pixel size and height. Change only the pose: happy, both arms raised in celebration, big smile, no mug, feet on the ground at the same height as in the original. Full body. Plain pure white background, no shadow, no confetti, no text, 400 x 400.
 
+## 4. Two missing poses for the first character
+
+Files: `p1-sip.png` and `p1-walk.png`. Attach `sprites/p1-work.png` for the first and `sprites/p1-stand.png` for the second.
+
+> (p1-sip) Edit the attached pixel-art character. Keep the same person, clothes, desk, chair, monitor, colours, outline thickness and size. Change only the arms: sitting at the same desk, holding a steaming mug near the mouth with both hands, looking at the screen. Plain pure white background, no shadow, no text, 400 x 400.
+
+> (p1-walk) Edit the attached pixel-art character. Keep the same person, clothes, colours, outline thickness and height. Change only the pose: walking to the right in side view, mid-step, relaxed, holding a mug in one hand. Full body, feet visible. Plain pure white background, no shadow, no text, 400 x 400.
+
 ## After you download them
 
 - Characters need a transparent background: remove the white before saving the PNG.

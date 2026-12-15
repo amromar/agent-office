@@ -15,6 +15,7 @@ import time
 import uuid
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
@@ -142,7 +143,7 @@ def read_tail(path):
         if hit and hit[0] == key:
             return hit[1]
     info = {"tool": None, "kind": None, "activity": None, "said": None, "title": None,
-            "prompt": None, "ts": None, "mtime": st.st_mtime, "full": None}
+            "prompt": None, "ts": None, "mtime": st.st_mtime, "full": None, "dialog": None}
     try:
         with open(path, "rb") as f:
             f.seek(max(0, st.st_size - TAIL))
@@ -172,6 +173,8 @@ def read_tail(path):
                         if bt == "tool_use" and not info["tool"] and not info["said"]:
                             info["tool"] = b.get("name")
                             info["kind"], info["activity"] = describe_tool(b.get("name", ""), b.get("input"))
+                            if b.get("name") == "AskUserQuestion":
+                                info["dialog"] = (b.get("input") or {}).get("questions")
                         elif bt == "text" and not info["said"] and (b.get("text") or "").strip():
                             info["said"] = short(scrub(b["text"]), 220)
                             info["full"] = scrub(b["text"])[-2500:]
@@ -186,6 +189,70 @@ def read_tail(path):
     with _tail_lock:
         _tail_cache[path] = (key, info)
     return info
+
+
+# ---------------------------------------------------------------- conversations (the chat panel)
+
+PEER_RE = re.compile(r'<cross-session-message[^>]*?from-name="([^"]*)"[^>]*>(.*?)(?:<artifact-content-authored|</cross-session-message>)', re.S)
+FROM_OFFICE = "Message from the owner, typed in the owner's Agent Office dashboard:"
+CHAT_MAX = 40
+_chat_cache = {}
+
+
+def incoming(text):
+    """Who wrote a message that reached an agent, and what it says. None = not something a person would read."""
+    text = (text or "").strip()
+    m = PEER_RE.search(text)
+    if m:
+        body = m.group(2).strip()
+        if body.startswith(FROM_OFFICE):
+            return "you", None, body[len(FROM_OFFICE):].strip()
+        return "peer", m.group(1), body
+    if not text or text[0] == "<" or text.startswith(("Caveat:", "[Request interrupted", "This session is being continued")):
+        return None
+    return "you", None, text
+
+
+def read_chat(path):
+    """The last messages of a conversation, oldest first: you, the agent and other agents. No tool calls."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return []
+    key = (st.st_size, st.st_mtime)
+    hit = _chat_cache.get(path)
+    if hit and hit[0] == key:
+        return hit[1]
+    out = []
+    with open(path, "rb") as f:
+        size = max(TAIL, 1_500_000)
+        f.seek(max(0, st.st_size - size))
+        lines = f.read().split(b"\n")
+    for raw in lines[1:] if st.st_size > size else lines:
+        try:
+            d = json.loads(raw)
+        except Exception:
+            continue
+        if d.get("isMeta") or d.get("isCompactSummary") or d.get("isSidechain"):
+            continue
+        t, texts = d.get("type"), []
+        if t == "attachment" and (d.get("attachment") or {}).get("type") == "queued_command":
+            texts = [d["attachment"].get("prompt")]
+        elif t in ("user", "assistant"):
+            c = (d.get("message") or {}).get("content")
+            texts = [c] if isinstance(c, str) else [b.get("text") for b in c or [] if b.get("type") == "text"]
+        for text in texts:
+            if not isinstance(text, str) or not text.strip():
+                continue
+            who = ("agent", None, text.strip()) if t == "assistant" else incoming(text)
+            if not who:
+                continue
+            body = scrub(who[2])
+            out.append({"who": who[0], "name": who[1], "at": d.get("timestamp"),
+                        "text": body if len(body) <= 4000 else body[:4000] + "…"})
+    out = out[-CHAT_MAX:]
+    _chat_cache[path] = (key, out)
+    return out
 
 
 _path_cache = {}
@@ -254,9 +321,14 @@ def sentences(text):
     return [p.strip(" -•\t") for p in parts if len(p.strip()) > 3]
 
 
-def parse_ask(full, tool):
-    if tool == "AskUserQuestion":
-        return {"questions": ["It opened a question dialog. Answer it in its terminal."], "rec": None, "dialog": True}
+def parse_ask(full, tail, waiting):
+    """waiting = a question box or a permission prompt is open in the terminal. Messages wait behind it."""
+    if waiting or tail.get("tool") == "AskUserQuestion":
+        asked = [q for q in tail.get("dialog") or [] if isinstance(q, dict)]
+        return {"questions": [short(scrub(q.get("question")), 600) for q in asked]
+                or ["It needs your permission: " + (tail.get("activity") or "see its terminal")],
+                "options": [[short(scrub(o.get("label")), 120) for o in q.get("options") or [] if isinstance(o, dict)] for q in asked],
+                "rec": None, "dialog": True}
     ss = sentences(full)
     qs = [x for x in ss if x.endswith("?")][-4:]
     recs = [x for x in ss if REC_RE.search(x)][-2:]
@@ -431,6 +503,86 @@ def set_name(sid, text):
     return nick
 
 
+# ---------------------------------------------------------------- who is who: a nickname and a job title per agent
+
+PEOPLE_PATH = os.path.join(DATA_DIR, "people.json")
+NICKNAMES = ("Mocha Pixel Juno Biscuit Comet Olive Ziggy Pepper Waffle Nova Maple Rocket Echo Pickle Sunny Basil Cosmo Mango "
+             "Fern Sparky Clover Onyx Pebble Kiwi Toffee Indigo Bean Saffron Orbit Noodle").split()
+# The first match with the highest score wins. Words are looked for in the agent's label, its title and your last request.
+ROLES = [
+    ("Team lead", r"\b(lead|coordinat\w*|deploys|orchestrat\w*|delegat\w*)\b"),
+    ("Security engineer", r"\b(security|vulnerab\w*|pentest|encrypt\w*|secrets?)\b"),
+    ("Tester", r"\b(tests?|testing|qa|flaky|e2e|coverage|regression)\b"),
+    ("UI designer", r"\b(design\w*|ui|ux|brand\w*|figma|css|layout|prototype|redesign|animation|logo|pixel)\b"),
+    ("DevOps engineer", r"\b(devops|server|docker|deploy(ment)?|infra\w*|backups?|ci|kubernetes|pipeline|hosting|ssh)\b"),
+    ("Mobile developer", r"\b(mobile|ios|android|flutter|swift|kotlin|push notifications?)\b"),
+    ("Desktop developer", r"\b(desktop|electron|tauri|windows app|mac app)\b"),
+    ("Integrations engineer", r"\b(integrations?|webhooks?|oauth|connectors?|mcp|sync)\b"),
+    ("AI engineer", r"\b(ai|llm|model|prompts?|embeddings?|machine learning|wan)\b"),
+    ("Data analyst", r"\b(data|sql|analytics|report\w*|metrics|dashboard|spreadsheet)\b"),
+    ("Writer", r"\b(docs?|documentation|guide|readme|copy|captions?|blog|article|translat\w*)\b"),
+    ("Researcher", r"\b(research\w*|investigat\w*|compare|competitors?|study|gaps?)\b"),
+    ("Reviewer", r"\b(review\w*|audit\w*)\b"),
+    ("Planner", r"\b(plan\w*|roadmap|checklist|spec|tracking|overview|backlog)\b"),
+    ("Backend developer", r"\b(api|backend|database|django|migrations?|endpoint|payments?|checkout|codes?)\b"),
+    ("Web developer", r"\b(web|website|frontend|page|react|angular|vue|html)\b"),
+]
+ROLES = [(name, re.compile(rx, re.I)) for name, rx in ROLES]
+_people_lock = threading.Lock()
+_people = {}
+if not DEMO:
+    try:
+        with open(PEOPLE_PATH, encoding="utf-8") as _f:
+            _people = json.load(_f)
+    except Exception:
+        _people = {}
+
+
+def guess_role(label, title, prompt):
+    best, top = "Developer", 0
+    for name, rx in ROLES:
+        score = sum(w * len({m.group(0).lower() for m in rx.finditer(t or "")}) for w, t in ((3, label), (3, title), (1, prompt)))
+        if score > top:
+            best, top = name, score
+    return best
+
+
+def save_people():
+    if DEMO:
+        return
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(PEOPLE_PATH + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(_people, f, indent=1, ensure_ascii=False)
+    os.replace(PEOPLE_PATH + ".tmp", PEOPLE_PATH)
+
+
+def introduce(agents):
+    """Give every agent a nickname nobody else in the office has, and a job title from its work (unless you set one)."""
+    with _people_lock:
+        used, new = {(_people.get(a["id"]) or {}).get("alias") for a in agents}, False
+        for a in agents:
+            p = _people.setdefault(a["id"], {})
+            if not p.get("alias"):
+                start = sum(map(ord, a["id"]))
+                names = NICKNAMES[start % len(NICKNAMES):] + NICKNAMES[:start % len(NICKNAMES)]
+                p["alias"] = next(n for n in names + ["%s %d" % (n, i) for i in range(2, 99) for n in names] if n not in used)
+                used.add(p["alias"])
+                new = True
+            a["alias"] = p["alias"]
+            a["role"] = p.get("role") or guess_role(a.get("nick") or a["name"], a.get("title"), a.get("prompt"))
+            a["roleSet"] = bool(p.get("role"))
+        if new:
+            save_people()
+
+
+def set_person(sid, alias, role):
+    """Empty nickname = pick one again; empty job title = take it from the work again."""
+    clean = lambda t, n: short(re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", str(t or "")), n)
+    with _people_lock:
+        _people[sid] = {k: v for k, v in (("alias", clean(alias, 24)), ("role", clean(role, 40))) if v}
+        save_people()
+
+
 def title_tab(pid, nick):
     """Set the title of the terminal that a session runs in. Does nothing on Windows or without a terminal."""
     if os.name == "nt":
@@ -482,6 +634,8 @@ def collect_agents():
     for s in live_sessions():
         sid = s["sessionId"]
         live_ids.add(sid)
+        if os.path.basename(s.get("cwd") or "") == "relay" and ".agent-office" in s["cwd"]:
+            continue  # our own short run that delivers a message, not an agent
         tpath = transcript_path(sid)
         tail = read_tail(tpath) if tpath else None
         tail = tail or {}
@@ -511,10 +665,11 @@ def collect_agents():
             "subagents": subs,
             "tokens": usage_of(tpath) if tpath else None,
             "helperTokens": sum_usage(usage_of(p) for p in helper_files) if tpath else None,
-            "ask": parse_ask(tail.get("full"), tail.get("tool")) if status != "busy" else None,
+            "ask": parse_ask(tail.get("full"), tail, status == "waiting") if status != "busy" else None,
             "full": short(tail.get("full"), 1200) if status != "busy" else None,
         })
     agents.sort(key=lambda a: (a["project"], a["startedAt"]))
+    introduce(agents)
     return agents, live_ids
 
 
@@ -644,7 +799,8 @@ from collections import deque
 OUTBOX_PATH = os.path.join(DATA_DIR, "outbox.json")
 _out_lock = threading.Lock()
 _queue = deque()
-_queue_ev = threading.Event()
+_queue_cv = threading.Condition()
+_delivering = set()
 
 
 def load_outbox():
@@ -706,13 +862,25 @@ def relay(item):
 
 
 def relay_worker():
+    """A few run at once, so one slow delivery doesn't hold up the others. Messages to the same agent stay in order."""
     while True:
-        _queue_ev.wait()
-        _queue_ev.clear()  # before the loop, so a message queued during it wakes us again
-        while _queue:
-            item = _queue.popleft()
+        with _queue_cv:
+            item = None
+            while not item:
+                item = next((i for i in _queue if i["sessionId"] not in _delivering), None)
+                if not item:
+                    _queue_cv.wait()
+            _queue.remove(item)
+            _delivering.add(item["sessionId"])
+        try:
             set_status(item["id"], status="sending")
             relay(item)
+        except Exception as e:
+            print("relay:", e, flush=True)
+        finally:
+            with _queue_cv:
+                _delivering.discard(item["sessionId"])
+                _queue_cv.notify_all()
 
 
 def enqueue(req):
@@ -729,15 +897,19 @@ def enqueue(req):
         items = load_outbox()
         items.insert(0, item)
         save_outbox(items)
-    _queue.append(item)
-    _queue_ev.set()
+    with _queue_cv:
+        _queue.append(item)
+        _queue_cv.notify()
     return item
 
 
 # ---------------------------------------------------------------- state
 
 def art():
-    return sorted(f for f in os.listdir(os.path.join(HERE, "sprites")) if re.match(r"^[a-z0-9-]+\.(png|jpeg)$", f))
+    try:
+        return sorted(f for f in os.listdir(os.path.join(HERE, "sprites")) if re.match(r"^[a-z0-9-]+\.(png|jpeg)$", f))
+    except OSError:
+        return []  # the page says the pictures are missing
 
 
 def build_state():
@@ -800,6 +972,7 @@ def demo_state():
         ag(6, "infra", "blog", "idle", "Backup script", said="Done. Backups run every night at 02:00.", idle=200,
            ask={"questions": [], "rec": None, "dialog": False}),
     ]
+    introduce(agents)
     return {"now": now, "art": art(), "agents": agents,
             "ended": [{"id": "demo-x", "title": "Rename the settings menu", "said": "Done.", "project": "shop/web", "mtime": now - 5400}],
             "log": [{"date": "15 Dec", "title": "Discount codes", "detail": "API in progress, web next.", "status": "next",
@@ -811,20 +984,28 @@ def demo_state():
 
 # ---------------------------------------------------------------- http
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # The page asks for all pictures at once. The default queue of 5 is too short for that, and Windows refuses the rest.
+    request_queue_size = 128
+    # On Windows this option lets a second copy share the port with an old one that is still running.
+    allow_reuse_address = os.name != "nt"
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "AgentOffice/1"
 
     def log_message(self, *a):
         pass
 
-    def _send(self, code, body, ctype="application/json"):
+    def _send(self, code, body, ctype="application/json", cache="no-store"):
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
         elif isinstance(body, str):
             body = body.encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -842,12 +1023,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, build_state())
             except Exception as e:  # keep the monitor alive whatever happens
                 return self._send(500, {"error": str(e)})
+        if path == "/api/chat":
+            sid = (parse_qs(urlsplit(self.path).query).get("id") or [""])[0]
+            if DEMO:
+                return self._send(200, demo_chat(sid))
+            if not re.match(r"^[0-9a-fA-F-]{8,64}$", sid):  # it becomes part of a file name
+                return self._send(400, {"error": "bad id"})
+            tp = transcript_path(sid)
+            return self._send(200, {"messages": read_chat(tp) if tp else []})
         m = re.match(r"^/sprites/([a-z0-9-]+\.(png|jpeg))$", path)
         if m:
             fp = os.path.join(HERE, "sprites", m.group(1))
             if os.path.exists(fp):
                 with open(fp, "rb") as f:
-                    return self._send(200, f.read(), "image/png" if m.group(2) == "png" else "image/jpeg")
+                    return self._send(200, f.read(), "image/png" if m.group(2) == "png" else "image/jpeg", "max-age=600")
         if path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
@@ -875,6 +1064,12 @@ class Handler(BaseHTTPRequestHandler):
             nick = set_name(sid, req.get("name"))
             s = None if DEMO else next((s for s in live_sessions() if s["sessionId"] == sid), None)
             return self._send(200, {"nick": nick or None, "tab": bool(s) and title_tab(s["pid"], nick or s.get("name") or "")})
+        if self.path == "/api/person":
+            sid = str(req.get("sessionId") or "")
+            if not sid:
+                return self._send(400, {"error": "no session"})
+            set_person(sid, req.get("alias"), req.get("role"))
+            return self._send(200, {"ok": True})
         if self.path != "/api/tasks":
             return self._send(404, {"error": "not found"})
         with _tasks_lock:
@@ -898,10 +1093,27 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, tasks)
 
 
+def demo_chat(sid):
+    a = next((a for a in demo_state()["agents"] if a["id"] == sid), None)
+    if not a:
+        return {"messages": []}
+    at = lambda m: datetime.fromtimestamp(time.time() - m * 60).astimezone().isoformat()
+    talk = {
+        "demo-3": [("you", "Add push notifications to the app.", 34),
+                   ("agent", "Started. I'm reading how the app stores each person's settings.", 33),
+                   ("agent", "Both options work:\n\n- **Daily digest:** one message every evening\n- **Instant alerts:** one message per event\n\n"
+                             "Do you want daily digests or instant alerts? I recommend instant alerts: users asked for it.", 5)],
+        "demo-7": [("you", "Make search faster.", 40), ("agent", "The slow part is a missing index. I'm adding it now.", 26), ("agent", a["said"], 12)],
+        "demo-1": [("you", "Add discount codes to the shop.", 52), ("agent", "Plan: a `codes` table, one check at checkout, and tests for expired codes.", 50),
+                   ("peer", "The checkout page is ready for your discount field.", 18), ("agent", "Thanks. I'll connect the field once the check passes its tests.", 17)],
+    }.get(sid) or [("you", a["title"] + ", please.", 60), ("agent", a["said"] or "On it. I'll report back when it's done.", 41)]
+    return {"messages": [{"who": w, "name": "web" if w == "peer" else None, "text": t, "at": at(m)} for w, t, m in talk]}
+
+
 def main():
     port = int(os.environ.get("AGENT_OFFICE_PORT") or CFG.get("port", 7317))
     if DEMO:
-        srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        srv = Server(("127.0.0.1", port), Handler)
         print(f"Agent Office DEMO on http://localhost:{port} (invented agents)", flush=True)
         try:
             srv.serve_forever()
@@ -915,10 +1127,11 @@ def main():
             if it.get("status") in ("queued", "sending"):
                 it["status"], it["note"] = "failed", "Monitor restarted before sending. Send again."
         save_outbox(items)
-    threading.Thread(target=relay_worker, daemon=True).start()
+    for _ in range(3):
+        threading.Thread(target=relay_worker, daemon=True).start()
     threading.Thread(target=usage_worker, daemon=True).start()
     threading.Thread(target=title_worker, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    srv = Server(("127.0.0.1", port), Handler)
     print(f"Agent Office on http://localhost:{port}", flush=True)
     try:
         srv.serve_forever()

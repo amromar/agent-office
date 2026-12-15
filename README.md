@@ -10,7 +10,7 @@ Each session sits at a desk. Its pose tells you what it is doing:
 | --- | --- |
 | Typing at the desk | Working: running a tool (the bubble says what) |
 | At the desk with a coffee | Thinking: busy, no tool running yet |
-| Standing with a coffee, "!" above | Waiting for you: it asked you a question |
+| Standing, red number above | Waiting for you: the number is how many questions it has |
 | Walking around the empty desk | Free: finished, ready for a new task |
 | "Z" above | Asleep: quiet for more than 90 minutes |
 
@@ -20,9 +20,9 @@ Sessions are grouped by project. Each project gets its own floor.
 
 ## What you get
 
-- **The office:** live, updated every 3 seconds. Click anyone to see their task, their last message, your last request, the tokens they used and the `claude --resume` command for that session.
-- **Needs you:** at the top of the page, every agent that asked you something, with its recommendation when it gave one. Agents that stopped on an error are there too, with a **Try again** button. Once you answer, or press **Hide this**, the card stays away until that agent says something new.
-- **Names:** press **Rename** to give an agent a name you'll recognise. Its terminal tab gets the same name (macOS and Linux).
+- **The office:** live, updated every 3 seconds, filling the window. Click anyone to open their chat.
+- **Chats:** one conversation per agent next to the office, like a messaging app. Agents that need you are at the top with a red number. Open one to read what you both wrote, answer with one click or type your own message.
+- **Nicknames and job titles:** every agent gets a nickname (Mocha, Pixel, Juno…) and a job title taken from its work, such as UI designer, Tester or DevOps engineer. Change both under **Profile**. There you can also rename its terminal tab (macOS and Linux), and see its tokens, helpers and `claude --resume` command.
 - **Find and filter:** press `/` to search, or click "working", "need you" or "free" to show only those.
 - **Notify me:** a desktop notification when an agent asks you something or stops, and the number waiting in the browser tab's title.
 - **Today:** the office building at night. Each agent is a row of windows, one for every half hour, lit when it worked and brighter when it used more tokens.
@@ -87,7 +87,7 @@ Copy `config.example.json` to `config.json` (`start.sh` does this for you) and e
 
 ## Answering an agent from the page (optional)
 
-You can answer with one click, for example "Go with recommendation" or "Yes, go ahead", or type your own text (Cmd+Enter or Ctrl+Enter sends it). Click anyone in the office to message them or give them one of your to-dos.
+You can answer with one click, for example "Go with it" or "Yes", or type your own text (Enter sends it, Shift+Enter starts a new line). You can also give an agent one of your to-dos.
 
 Agents run in their own terminals, and a web page can't type into them. So each answer is delivered by a short `claude -p` run. It uses Claude Code's messaging between sessions (the `SendMessage` tool) to pass your text to that session.
 
@@ -95,6 +95,8 @@ Things to know before you use it:
 
 - **It uses your own Claude account:** about 15 seconds and roughly $0.02 per message with Haiku.
 - **It needs `SendMessage`:** your Claude Code must support messaging between sessions. If it doesn't, the message shows as "Not delivered". Everything else on the page works without it.
+- **Delivered isn't the same as read:** under your message you see "Delivered, not read yet" until the agent picks it up. An agent that is busy reads it at its next step.
+- **Question boxes are answered in the terminal:** when an agent has a question box or a permission prompt open, the page shows the question, but your messages wait behind it until you answer in that terminal.
 - **Some approvals stay in the terminal:** agents receive the text as a message from another session. For risky steps, such as changing settings, pushing or deploying, a careful agent may still ask you to confirm in its own window.
 
 ## Privacy and security
@@ -104,9 +106,10 @@ Things to know before you use it:
   - the end of each transcript
   - helper (subagent) metadata
   - token usage
+- **Shown on the page:** the messages you and your agents wrote to each other, so think about who can see your screen.
 - **Never shown on the page:** the raw shell commands and file contents from the transcripts. Tool calls are reduced to a short description, such as the file name or the command's own description. Text that looks like a password, token or API key is masked.
 - **Local only:** the server listens on 127.0.0.1 only and refuses other host names. Requests that change something need a custom header and a localhost origin, so other websites can't trigger them.
-- **Where it keeps data:** your to-dos, sent messages and token counts are stored in `~/.agent-office/`.
+- **Where it keeps data:** your to-dos, sent messages, nicknames and token counts are stored in `~/.agent-office/`.
 
 ## Update
 
@@ -117,6 +120,8 @@ git pull
 ```
 
 Then run your install command again (`./start.sh`, or `start.ps1` on Windows), or restart `python3 server.py`, and refresh the page. Your settings, to-dos and sent messages are kept.
+
+**Downloaded the ZIP instead?** Download it again, choose Extract All, and run the install command from the new folder. The `sprites` folder has to be next to `server.py`: the pictures are in it.
 
 To hear about new versions, choose **Watch → Custom → Releases** on GitHub.
 

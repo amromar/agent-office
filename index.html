@@ -6,35 +6,110 @@
 <title>Agent Office</title>
 <style>
 :root{
-  --night:#1d1a2e; --wall:#3a3152; --wall2:#463c63; --ink:#f4e9d8; --dim:#a99cc0;
-  --lamp:#ffc46b; --busy:#7ee0a1; --wait:#ffd45c; --sleep:#8aa0d8; --live:#7ee0a1; --owner:#e9a3ff; --next:#ffd45c; --blocked:#ff7a7a;
-  --card:#2a2440; --line:#4b4168;
+  color-scheme:dark;
+  --night:#171427;--deep:#100d1c;--wall:#3a3152;--card:#241f3a;--raise:#312a4c;--line:#413860;--ink:#f6ecdc;--dim:#b0a4c8;
+  --lamp:#ffc46b;--wood:#6b3f2a;--busy:#7ee0a1;--wait:#ffd45c;--free:#7fd7e8;--sleep:#8aa0d8;--red:#f0483e;
+  --live:#7ee0a1;--owner:#e9a3ff;--next:#ffd45c;--blocked:#ff8a80;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--night);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
-header{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;padding:18px 24px 10px}
-h1{margin:0;font-size:26px;letter-spacing:.5px}
-.stats{display:flex;gap:6px;color:var(--dim);flex-wrap:wrap;align-items:baseline}
-.stats b{color:var(--ink);font-size:18px}
-.stats button{background:transparent;border:2px solid transparent;color:var(--dim);font:inherit;padding:4px 10px;cursor:pointer}
-.stats button:hover{border-color:var(--line)}
-.stats button[aria-pressed=true]{border-color:var(--lamp);color:var(--ink)}
-.tools{margin-left:auto;display:flex;gap:8px;align-items:center}
-.tools input{width:190px;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:6px 10px;font:inherit;font-size:14px}
-.tools button,aside .plain{background:transparent;border:2px solid var(--line);color:var(--ink);padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
-.tools button[aria-pressed=true]{border-color:var(--busy);color:var(--busy)}
-aside .plain{padding:2px 8px;font-size:13px}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:60px minmax(0,1fr)/minmax(0,1fr) 400px;background:var(--night);color:var(--ink);font:15px/1.45 ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#asks{padding:0 24px 16px}
-#asks h2{font-size:18px;margin:2px 0 10px}
-#asks .calm{color:var(--dim);margin:0}
-aside .head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-aside form.name{display:flex;gap:6px;margin:0 0 8px}
-aside form.name input{flex:1;min-width:0;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:5px 8px;font:inherit}
-aside .now{margin:10px 0;font-size:16px}
-aside .tell{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;flex-direction:column;gap:8px}
-aside details{margin-top:14px}
-aside summary{cursor:pointer;color:var(--dim)}
+[hidden]{display:none!important}
+header{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding:0 18px;background:var(--deep);border-bottom:4px solid var(--wood)}
+h1{margin:0;line-height:0}
+#logo{height:20px;image-rendering:pixelated;filter:drop-shadow(0 0 7px #ffc46b88)}
+nav{display:flex;gap:2px;align-self:stretch}
+nav button{background:none;border:0;padding:4px 13px 0;color:var(--dim);border-bottom:4px solid transparent;margin-bottom:-4px}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--lamp)}
+.stats{margin-left:auto;display:flex;gap:2px;color:var(--dim);white-space:nowrap;font-size:14px}
+.stats button,.stats>span{background:none;border:0;border-radius:6px;padding:5px 9px;color:var(--dim)}
+.stats button:hover{background:var(--card)}
+.stats button[aria-pressed=true]{background:var(--raise);color:var(--ink)}
+.stats b{color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.offline{color:var(--blocked)!important}
+#stage{position:relative;overflow:auto;background:var(--deep)}
+#office{position:relative;min-height:100%}
+canvas#c{display:block;cursor:pointer}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:#2a2238;font-size:12.5px;line-height:1.3;padding:4px 9px;border-radius:9px 9px 9px 2px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 2px 0 #0008}
+.bubble.done{background:var(--busy)}
+.ping{position:absolute;transform:translate(-50%,-100%);min-width:30px;height:30px;padding:0 8px;border:3px solid #fff;border-radius:16px;background:var(--red);color:#fff;font-weight:700;line-height:24px;text-align:center;pointer-events:none;box-shadow:0 0 0 0 #f0483e99;animation:ping 1.8s ease-out infinite}
+@keyframes ping{70%,100%{box-shadow:0 0 0 16px #f0483e00}}
+.note{position:absolute;left:50%;top:24px;transform:translateX(-50%);background:var(--ink);color:#2a2238;padding:12px 16px;border-radius:10px;max-width:min(440px,90%);text-align:center}
+.note button{display:block;margin:10px auto 0;background:#2a2238;color:var(--ink);border:0;border-radius:7px;padding:6px 14px}
+.page{padding:22px}
+
+#chat{display:flex;flex-direction:column;min-height:0;background:var(--card);border-left:4px solid var(--deep)}
+#chat>div{display:flex;flex-direction:column;min-height:0;flex:1}
+.top{display:flex;gap:8px;align-items:center;padding:12px 14px}
+.top input{flex:1;min-width:0}
+input,textarea,select{background:var(--deep);border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+::placeholder{color:#9d91b6;opacity:1}
+.ghost{background:none;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:14px}
+.ghost:hover{border-color:var(--lamp)}
+.ghost[aria-pressed=true]{color:var(--busy);border-color:var(--busy)}
+#rows{overflow:auto;flex:1;padding:4px 6px 10px}
+.row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:9px 10px;align-items:center}
+.row:hover{background:var(--raise)}
+.row .who{display:flex;gap:7px;align-items:baseline;white-space:nowrap;overflow:hidden}
+.row .who b{font-size:16px}
+.row .role,.who2 .role{color:var(--lamp);font-size:13px}
+.row .last{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.need .last{color:var(--ink)}
+.row .side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12px;color:var(--dim);align-self:start;padding-top:3px;min-width:44px}
+.count{min-width:23px;height:23px;padding:0 7px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:13px;line-height:23px;text-align:center}
+.av{position:relative;width:54px;height:54px;flex:none}
+.av canvas{width:100%;height:100%;border-radius:50%;background:#51456f;display:block}
+.av i{position:absolute;right:0;bottom:1px;width:15px;height:15px;border-radius:50%;border:3px solid var(--card);background:var(--c)}
+.empty{color:var(--dim);font-size:14px;padding:10px}
+
+.who2{display:flex;align-items:center;gap:11px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.who2 .av{width:44px;height:44px}
+.who2 .txt{flex:1;min-width:0;line-height:1.3;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who2 b{font-size:17px;display:block}
+.who2 .ghost{padding:6px 10px}
+#more{padding:4px 16px 14px;border-bottom:1px solid var(--line);overflow:auto;max-height:55%;flex:none}
+#more dl{margin:0}#more dt{color:var(--dim);font-size:13px;margin-top:9px}#more dd{margin:1px 0 0;overflow-wrap:anywhere}
+#more form{display:grid;gap:8px;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+#more label{display:grid;gap:3px;font-size:13px;color:var(--dim)}
+#more label input{color:var(--ink);font-size:15px}
+#more ul{margin:3px 0;padding-left:18px}
+#msgs{flex:1;overflow:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:7px;background:var(--night)}
+#msgs:before{content:"";margin-top:auto}
+.msg{max-width:88%;padding:8px 12px;border-radius:13px;overflow-wrap:anywhere;font-size:14.5px;position:relative}
+.msg.agent{background:var(--raise);align-self:flex-start;border-bottom-left-radius:3px}
+.msg.you{background:#f3c987;color:#2b1d10;align-self:flex-end;border-bottom-right-radius:3px}
+.msg.peer{background:#1f3a4a;align-self:flex-start;border-bottom-left-radius:3px}
+.msg .from{display:block;color:var(--free);font-size:12.5px;font-weight:600}
+.msg time{display:block;text-align:right;font-size:11.5px;opacity:.75;margin-top:2px}
+.msg p{margin:0 0 6px}.msg p:last-of-type{margin-bottom:0}
+.msg ul{margin:3px 0 6px;padding-left:19px}
+.msg code{background:#0004;padding:1px 4px;border-radius:4px;font-size:12.5px}
+.msg.you code{background:#0001}
+.msg pre{margin:5px 0;padding:8px;background:var(--deep);color:var(--ink);border-radius:7px;overflow:auto;font-size:12px}
+.msg.fail{outline:2px solid var(--red)}
+.dayline{align-self:center;color:var(--dim);font-size:12.5px;padding:3px 0}
+.now{align-self:flex-start;color:var(--busy);font-size:14px;padding:2px 4px}
+#act{padding:12px 14px 2px;border-top:1px solid var(--line)}
+#act .need{background:#4a2238;border-radius:12px;padding:11px 13px}
+#act .need h3{margin:0 0 5px;font-size:15px;display:flex;gap:8px;align-items:center}
+#act ol{margin:4px 0;padding-left:22px}
+#act .q{margin:0 0 8px;max-height:210px;overflow:auto}
+#act .rec{margin:0 0 9px;padding-top:7px;border-top:1px solid #7a4460;font-size:14px;max-height:90px;overflow:auto}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button,.acts select{background:var(--deep);border:1px solid var(--line);border-radius:17px;padding:5px 13px;font-size:14px;max-width:100%}
+.acts button:hover,.acts select:hover{border-color:var(--lamp)}
+.acts .go{background:var(--busy);border-color:var(--busy);color:#12261a;font-weight:600}
+#say{display:flex;gap:8px;padding:10px 14px 14px;align-items:flex-end}
+#say textarea{flex:1;min-width:0;resize:none;max-height:150px;min-height:42px;border-radius:21px;padding:9px 15px;field-sizing:content}
+#say textarea:focus-visible{outline:0;border-color:var(--lamp)}
+#say button{background:var(--busy);color:#12261a;border:0;border-radius:21px;height:42px;padding:0 18px;font-weight:600}
+
 .day{background:#120f1e;border:3px solid #120f1e;overflow-x:auto}
 .day .facade{min-width:900px;background:var(--wall);padding:14px 16px 10px;border-top:8px solid #6b3f2a}
 .day .r{display:grid;grid-template-columns:190px repeat(48,minmax(0,1fr)) 64px;gap:3px;align-items:center;margin-bottom:6px}
@@ -49,29 +124,6 @@ aside summary{cursor:pointer;color:var(--dim)}
 .key{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:13px;margin:10px 0 0}
 .key i{display:inline-block;width:12px;height:14px;margin-right:6px;vertical-align:-2px;background:#241e36}
 .key .l1{background:#80643f}.key .l3{background:var(--lamp)}
-.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:1px}
-.clock{color:var(--dim)}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 24px 24px}
-@media (max-width:980px){main{grid-template-columns:1fr}}
-#officeWrap{position:relative;overflow:auto;border:3px solid #120f1e;background:#120f1e;max-height:72vh}
-canvas{display:block;image-rendering:pixelated;cursor:pointer}
-.bubble{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:#2a2238;font-size:12px;line-height:1.25;padding:5px 8px;width:max-content;max-width:190px;border:2px solid #2a2238;box-shadow:3px 3px 0 #120f1e;pointer-events:none;white-space:normal}
-.bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-4px;border:4px solid transparent;border-top-color:#2a2238}
-.bubble.wait{background:var(--wait)}.bubble.stop{background:var(--blocked)}.bubble.done{background:var(--busy)}
-aside{background:var(--card);border:3px solid #120f1e;padding:16px;min-height:200px;max-height:72vh;overflow:auto}
-aside h2{margin:0 0 2px;font-size:20px}
-aside .sub{color:var(--dim);margin-bottom:12px}
-aside dl{margin:0}
-aside dt{color:var(--dim);font-size:12px;margin-top:10px}
-aside dd{margin:2px 0 0}
-.pill{display:inline-block;padding:1px 8px;border-radius:3px;font-size:12px;color:#1d1a2e;font-weight:600}
-code{background:#120f1e;padding:3px 6px;font-size:12px;display:inline-block;margin-top:4px;user-select:all}
-.helpers li{margin:4px 0}
-section.board{padding:0 24px 24px}
-.tabs{display:flex;gap:6px;margin-bottom:12px}
-.tabs button{background:transparent;color:var(--dim);border:2px solid var(--line);padding:6px 14px;font:inherit;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--night);border-color:var(--ink)}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
 .cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 @media (max-width:980px){.cols{grid-template-columns:1fr 1fr}}
 @media (max-width:600px){.cols{grid-template-columns:1fr}}
@@ -87,7 +139,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .empty{color:var(--dim);font-size:13px}
 form.add{display:flex;gap:6px;margin-bottom:8px}
 form.add input{flex:1;min-width:0;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:6px 8px;font:inherit}
-form.add button,.todo button{background:var(--ink);border:0;color:var(--night);font:inherit;padding:4px 10px;cursor:pointer}
+form.add button,.todo button{border-radius:9px;background:var(--ink);border:0;color:var(--night);font:inherit;padding:4px 10px;cursor:pointer}
 .todo{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
 .todo label{flex:1;cursor:pointer}
 .todo.done label{text-decoration:line-through;color:var(--dim)}
@@ -95,329 +147,286 @@ form.add button,.todo button{background:var(--ink);border:0;color:var(--night);f
 .log .item{display:grid;grid-template-columns:110px 90px 1fr;gap:12px}
 @media (max-width:700px){.log .item{grid-template-columns:1fr}}
 .chips{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.chips button{background:transparent;border:2px solid var(--line);color:var(--ink);padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}
+.chips button{border-radius:9px;background:transparent;border:2px solid var(--line);color:var(--ink);padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}
 .chips button[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
-.card{background:var(--card);border-left:4px solid var(--c);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.card h4{margin:0;font-size:16px;cursor:pointer}
-.card .sub{color:var(--dim);font-size:13px;margin-top:-6px}
-.card .q{font-size:15px}
-.card .q li{margin:3px 0}
-.card ul{margin:0;padding-left:18px}
-.cards .card{max-width:640px}
-.rec{background:#33405a;padding:8px 10px;font-size:14px}
-.rec b{color:var(--busy)}
-.norec{color:var(--dim);font-size:13px}
-.ctx{color:var(--dim);font-size:13px;max-height:4.4em;overflow:hidden}
-.acts{display:flex;flex-wrap:wrap;gap:6px}
-.acts button,.send button{background:transparent;border:2px solid var(--line);color:var(--ink);padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
-.acts button.primary,.send button{background:var(--busy);border-color:var(--busy);color:#1d1a2e;font-weight:600}
-.acts button:hover{border-color:var(--lamp)}
-.acts select{background:#120f1e;color:var(--ink);border:2px solid var(--line);font:inherit;font-size:13px;padding:3px;max-width:100%}
-.send{display:flex;gap:6px}
-.send textarea{flex:1;min-width:0;min-height:38px;resize:vertical;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:6px 8px;font:inherit;font-size:14px}
-.sent{font-size:12px;color:var(--dim)}
-.sent.failed{color:var(--blocked)}.sent.ok{color:var(--busy)}
-.hint{color:var(--dim);font-size:13px;margin:0 0 12px;max-width:80ch}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--night);padding:8px 14px;border:2px solid #120f1e;box-shadow:3px 3px 0 #120f1e;display:none;gap:12px;align-items:center}
-.toast button{background:var(--night);color:var(--ink);border:0;padding:3px 10px;font:inherit;cursor:pointer}
-.offline{color:var(--blocked)}
-@media (max-width:980px){#officeWrap{max-height:52vh}aside{max-height:none}.tools{margin-left:0;flex-wrap:wrap}}
-@media (max-width:600px){header,main,#asks,section.board{padding-left:12px;padding-right:12px}.cards{grid-template-columns:1fr}.tools input{width:150px}}
+.pill{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;color:#1d1a2e;font-weight:600}
+.day,.col{border-radius:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--night);padding:9px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:5}
+.toast button{background:var(--night);color:var(--ink);border:0;border-radius:6px;padding:3px 10px}
+@media (max-width:1240px){.stats .tok{display:none}}
+@media (max-width:1050px){body{grid-template-columns:minmax(0,1fr) 340px}.stats{display:none}}
+@media (max-width:760px){body{grid-template:56px minmax(0,38dvh) minmax(0,1fr)/minmax(0,1fr)}header{gap:10px;padding:0 10px}#logo{height:13px}nav{overflow:auto}nav button{padding:4px 8px 0}#chat{border-left:0;border-top:4px solid var(--wood)}.page{padding:14px}}
+@media (prefers-reduced-motion:reduce){.ping{animation:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Agent Office</h1>
-  <div class="stats" id="stats"></div>
-  <div class="tools">
-    <input id="find" type="search" list="agentNames" placeholder="Find an agent" aria-label="Find an agent"><datalist id="agentNames"></datalist>
-    <button id="notify" aria-pressed="false">Notify me</button>
-    <div class="clock" id="clock"></div>
-  </div>
-</header>
-<div id="live" class="sr" role="status" aria-atomic="true"></div>
-<section id="asks" aria-label="Needs you"></section>
-<main>
-  <div id="officeWrap"><canvas id="c" aria-label="Pixel office showing each Claude agent at a desk"></canvas></div>
-  <aside id="panel"><h2>Pick an agent</h2><div class="sub">Click anyone in the office to see what they're doing.</div></aside>
-</main>
-<section class="board">
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="day">Today</button>
+  <h1><canvas id="logo" role="img" aria-label="Agent Office"></canvas></h1>
+  <nav role="tablist" aria-label="Views">
+    <button role="tab" aria-selected="true" data-tab="office">Office</button>
+    <button role="tab" aria-selected="false" data-tab="day">Today</button>
     <button role="tab" aria-selected="false" data-tab="board">Board</button>
-    <button role="tab" aria-selected="false" data-tab="log">Project log</button>
+    <button role="tab" aria-selected="false" data-tab="log">Log</button>
+  </nav>
+  <div class="stats" id="stats"></div>
+</header>
+<main id="stage">
+  <div id="office"><canvas id="c" role="img" aria-label="Pixel office with every agent at a desk. The chat list has the same agents."></canvas><div id="over"></div><div class="note" id="note" hidden></div></div>
+  <div id="day" class="page" hidden></div>
+  <div id="board" class="page" hidden></div>
+  <div id="log" class="page log" hidden></div>
+</main>
+<aside id="chat" aria-label="Chats">
+  <div id="list">
+    <div class="top"><input id="find" type="search" placeholder="Find an agent" aria-label="Find an agent"><button class="ghost" id="notify" aria-pressed="false">Notify me</button></div>
+    <div id="rows"></div>
   </div>
-  <div id="day"></div>
-  <div id="board" hidden></div>
-  <div id="log" class="log" hidden></div>
-</section>
-<div class="toast" id="toast"><span id="toastText"></span><button id="undo">Undo</button></div>
+  <div id="thread" hidden>
+    <div class="who2" id="head"></div>
+    <div id="more" hidden></div>
+    <div id="msgs" role="log" aria-label="Conversation" tabindex="0"></div>
+    <div id="act"></div>
+    <form id="say"><textarea id="draft" rows="1"></textarea><button>Send</button></form>
+  </div>
+</aside>
+<div id="live" class="sr" role="status" aria-atomic="true"></div>
+<div class="toast" id="toast"><span id="toastText"></span><button id="undo" hidden>Undo</button></div>
 
 <script>
 "use strict";
-// ---------------------------------------------------------------- tiny 3x5 pixel font
+const $=id=>document.getElementById(id);
+// ---------------------------------------------------------------- tiny 3x5 pixel font, for name plates and the sign
+let ctx;
 const GL={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"110101101101101",O:"010101101101010",P:"110101110100100",Q:"010101101110011",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",Y:"101101010010010",Z:"111001010100111","0":"111101101101111","1":"010110010010111","2":"110001010100111","3":"110001010001110","4":"101101111001001","5":"111100110001110","6":"011100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001110","-":"000000111000000",".":"000000000000010",":":"000010000010000","/":"001001010100100","_":"000000000000111"," ":"000000000000000"};
 function ptext(x,y,s,col){ctx.fillStyle=col;s=s.toUpperCase();for(let i=0;i<s.length;i++){const g=GL[s[i]]||GL[" "];for(let p=0;p<15;p++)if(g[p]==="1")ctx.fillRect(x+i*4+p%3,y+(p/3|0),1,1);}}
 const ptw=s=>s.length*4-1;
-
 // ---------------------------------------------------------------- state
-const SCALE=3, SLOT=58, FLOOR_H=74, MARGIN=14;
-const cv=document.getElementById("c"), ctx=cv.getContext("2d");
-let unit=3, S={agents:[],ended:[],log:[],tasks:[]}, selected=null, online=true, layout=[], tick=0;
+const cv=$("c"),stage=$("stage"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let S={agents:[],ended:[],log:[],tasks:[],outbox:[]},open=null,online=true,loaded=false,tab="office",tick=0,spot=null,find="";
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
-const SKIN=["#f2c9a0","#e0a878","#b97a50","#8a5534","#5e3a22"], HAIR=["#2a1d18","#5a3a22","#c9873b","#e8d070","#8a2f2f","#3c3c55","#d9d9e0"];
-const SHIRT=["#5f8de0","#e06f6f","#6fc79a","#e0b45f","#a77be0","#e07fb6","#4fb3c0","#f0f0f0"];
-function look(id){const h=hash(id);return{skin:SKIN[h%5],hair:HAIR[(h>>3)%7],shirt:SHIRT[(h>>6)%8],style:(h>>9)%3,mug:["#e06f6f","#5f8de0","#f0f0f0"][(h>>11)%3]}}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ago=t=>{if(!t)return"–";const s=S.now-t;if(s<60)return"just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return Math.round(s/86400)+" d ago"};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+const fmtTok=n=>!n?"0":n>=1e9?(n/1e9).toFixed(1)+"B":n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?Math.round(n/1e3)+"k":String(n);
+const label=a=>a.alias||a.nick||a.name;
+const work=a=>a.nick||a.title||a.name;
+const asking=a=>!!(a.ask&&a.ask.questions.length);
+const needs=a=>a.status==="busy"?0:a.stopped?1:asking(a)?a.ask.questions.length:0;
+const groupOf=a=>a.status==="busy"?"busy":needs(a)?"wait":"free";
+const justDone=a=>groupOf(a)==="free"&&S.now-(a.lastWrite||0)<180;
+const matches=a=>!find||[a.alias,a.role,a.nick,a.name,a.title,a.project,a.activity].join(" ").toLowerCase().includes(find);
+const inSpot=a=>(!spot||groupOf(a)===spot)&&matches(a);
+function statusOf(a){if(a.status==="busy")return[a.activity?"Working":"Thinking","var(--busy)"];if(a.stopped)return["Stopped","var(--red)"];if(asking(a))return["Waiting for you","var(--red)"];
+  const m=(S.now-(a.lastWrite||a.updatedAt))/60;return m>1440?["Quiet for days","#8d83a3"]:m>90?["Asleep","var(--sleep)"]:["Free","var(--free)"]}
+const agent=id=>S.agents.find(a=>a.id===id);
+let pressing=false; // a redraw between press and release would lose the click
+document.addEventListener("pointerdown",()=>pressing=true);
+["pointerup","pointercancel"].forEach(e=>document.addEventListener(e,()=>setTimeout(()=>pressing=false,50)));
+const post=(url,body)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});
+function toast(t,undo){$("toastText").textContent=t;$("undo").hidden=!undo;$("toast").style.display="flex";clearTimeout(toast.h);toast.h=setTimeout(()=>$("toast").style.display="none",5000)}
 
-function skyColor(){const h=new Date().getHours()+new Date().getMinutes()/60;
-  if(h<5||h>=21)return["#141a36","#232a55"];if(h<7)return["#e9a07e","#6a5f9c"];if(h<17)return["#8cc7ee","#cfeaf7"];if(h<19)return["#f39a62","#7e5a9e"];return["#40386e","#1f2448"]}
-
-// ---------------------------------------------------------------- layout
-function buildLayout(){
-  const floors={};S.agents.forEach(a=>(floors[a.project]=floors[a.project]||[]).push(a));
-  const names=Object.keys(floors).sort((a,b)=>floors[b].length-floors[a].length);
-  const perRow=Math.max(4,Math.min(9,Math.floor((document.getElementById("officeWrap").clientWidth/SCALE-MARGIN*2)/SLOT)||6));
-  layout=[];let y=10;
-  names.forEach(n=>{const list=floors[n];const rows=Math.ceil(list.length/perRow);
-    for(let r=0;r<rows;r++){layout.push({name:n,y,agents:list.slice(r*perRow,(r+1)*perRow),first:r===0});y+=FLOOR_H;}});
-  const W=MARGIN*2+perRow*SLOT+40+Math.max(...names.map(n=>ptw(n.split("/").pop())+10),0), H=y+12;
-  if(cv.width!==W*SCALE||cv.height!==H*SCALE){cv.width=W*SCALE;cv.height=H*SCALE;cv.style.width=W*SCALE+"px";cv.style.height=H*SCALE+"px";}
-  return{W,H};
-}
-
-const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// ---------------------------------------------------------------- drawing
-function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
-function drawFloor(f,W){
-  const y=f.y,[s1,s2]=skyColor();
-  R(0,y,W,FLOOR_H,"#3a3152");
-  for(let i=0;i<W;i+=8)R(i,y+FLOOR_H-26,1,14,"#342b4a");          // wainscot lines
-  R(0,y+FLOOR_H-27,W,2,"#2b2440");
-  R(0,y+FLOOR_H-12,W,12,"#6b3f2a");                                // wood floor
-  for(let i=(f.y/3)%14;i<W;i+=14)R(i,y+FLOOR_H-12,1,12,"#5a3322");
-  R(0,y+FLOOR_H-12,W,1,"#8a5538");
-  R(0,y,W,3,"#241e36");                                            // ceiling slab
-  // windows with the real sky outside
-  for(let wx=MARGIN+34;wx<W-30;wx+=SLOT*2){R(wx,y+9,22,18,"#241e36");R(wx+2,y+11,18,14,s1);R(wx+2,y+18,18,7,s2);R(wx+10,y+11,2,14,"#241e36");R(wx+2,y+17,18,1,"#241e36");
-    R(wx-1,y+27,24,2,"#8a5538");}
-  // string lights
-  for(let lx=6;lx<W;lx+=9){const on=(lx/9+(tick>>3))%4!==0;R(lx,y+4+(lx%18===6?1:0),1,1,"#241e36");R(lx,y+5+(lx%18===6?1:0),2,2,on?"#ffc46b":"#8a6a3a")}
-  // room plate
-  if(f.first){const t=f.name.split("/").pop();const w=ptw(t)+8,bx=W-w-30;R(bx,y+12,w,9,"#241e36");R(bx+1,y+13,w-2,7,"#f4e9d8");ptext(bx+4,y+14,t,"#2a2238");}
-  // plant at the far end
-  const px=W-20;R(px,y+FLOOR_H-20,10,8,"#b3643a");R(px+1,y+FLOOR_H-20,8,1,"#cf7a48");
-  [[2,-28,6,8],[0,-25,4,6],[6,-26,4,7],[3,-32,4,5]].forEach(([a,b,w,h])=>R(px+a,y+FLOOR_H+b,w,h,"#4f8f4a"));R(px+4,y+FLOOR_H-30,2,3,"#6fb35e");
-}
-
-function drawAgent(a,x,yb){ // yb = floor top line
-  const L=look(a.id), busy=a.status==="busy", idleMin=(S.now-(a.lastWrite||a.updatedAt))/60;
-  const asleep=!busy&&idleMin>90, fy=yb; // floor line
-  const sel=selected===a.id;
-  // desk
-  R(x+20,fy-16,28,3,"#8a5538");R(x+20,fy-13,28,1,"#5a3322");R(x+22,fy-13,2,13,"#5a3322");R(x+44,fy-13,2,13,"#5a3322");
-  // monitor
-  const scr={terminal:"#1b2b1f",write:"#1f2740",read:"#2d2a40",web:"#1f3340",team:"#33243a",ask:"#3a3220",tool:"#26263a"}[a.kind]||"#1c1a28";
-  R(x+30,fy-30,16,12,"#2a2a36");R(x+31,fy-29,14,10,busy?scr:"#14121c");R(x+37,fy-18,2,2,"#2a2a36");R(x+34,fy-17,8,1,"#2a2a36");
-  if(busy){const line={terminal:"#7ee0a1",write:"#9ec3ff",read:"#e9d79a",web:"#7fd7e8",team:"#e9a3ff",ask:"#ffd45c"}[a.kind]||"#cfcfe0";
-    for(let i=0;i<4;i++){const len=3+((hash(a.id+i)+(tick>>2)*(i+1))%9);R(x+32,fy-28+i*2,Math.min(len,12),1,line)}
-    if((tick>>2)%2)R(x+32+((tick>>2)%10),fy-22,1,1,"#ffffff");}
-  else if(!asleep){R(x+32,fy-28,6,1,"#3d3a55");}
-  // keyboard + mug
-  R(x+25,fy-17,7,1,"#c9c4d6");R(x+46,fy-19,3,3,L.mug);R(x+49,fy-18,1,2,L.mug);
-  if(!busy&&!asleep&&(tick>>2)%3)R(x+47,fy-22+((tick>>3)%2),1,2,"#d8d2e6");
-  // chair
-  R(x+8,fy-24,3,13,"#4a4060");R(x+9,fy-12,12,3,"#4a4060");R(x+14,fy-9,2,6,"#2b2440");R(x+10,fy-3,10,1,"#2b2440");R(x+10,fy-2,1,2,"#120f1e");R(x+19,fy-2,1,2,"#120f1e");
-  // person: lean back when idle, slump when asleep
-  const lean=busy?0:(asleep?-1:-1), bob=busy&&(tick>>1)%6===0?1:0;
-  const hx=x+13+lean, hy=fy-32+(asleep?2:0)+bob;
-  R(x+12+lean,fy-21,9,1,"#2b2440");                                  // lap
-  R(x+18,fy-20,3,8,"#3a3a52");R(x+18,fy-12,5,2,"#24222e");          // legs+shoes
-  R(hx-1,hy+7,8,10,L.shirt);R(hx-1,hy+16,8,1,"#00000033");          // torso
-  // arm
-  if(busy){const k=(tick>>1)%2;R(hx+5,hy+10,6,2,L.shirt);R(hx+11,hy+10+k,2,2,L.skin);}
-  else if(asleep){R(hx+4,hy+11,4,2,L.shirt);}
-  else{R(hx+4,hy+10,3,2,L.shirt);R(hx+7,hy+9,2,2,L.skin);}
-  // head
-  R(hx,hy,7,7,L.skin);R(hx+5,hy+3,1,1,asleep?L.skin:"#2a1d18");if(asleep)R(hx+4,hy+3,2,1,"#2a1d18");
-  R(hx-1,hy-1,8,2,L.hair);R(hx-1,hy,2,L.style===1?8:4,L.hair);if(L.style===2)R(hx+1,hy-2,5,1,L.hair);
-  // status sign above the head
-  const sy=hy-9;
-  if(asleep){const z=(tick>>3)%3;ptext(hx+6+z,sy-z,"Z",  "#8aa0d8");}
-  else if(!busy){if((tick>>3)%2){R(hx+2,sy,4,6,"#2a2238");R(hx+3,sy+1,2,3,"#ffd45c");R(hx+3,sy+5,2,1,"#2a2238")}else{R(hx+3,sy+1,2,3,"#ffd45c");}
-    R(hx+3,sy+5,2,1,"#ffd45c");}
-  // helpers (running subagents) standing next to the desk
-  const running=(a.subagents||[]).filter(s=>!s.finished).slice(0,3);
-  running.forEach((s,i)=>{const H=look(s.id),sx=x+50+i*5- (i?0:0),hop=((tick>>2)+i)%4===0?1:0;
-    R(sx,fy-12-hop,4,7,H.shirt);R(sx,fy-17-hop,4,4,H.skin);R(sx,fy-18-hop,4,1,H.hair);R(sx,fy-5,1,5,"#3a3a52");R(sx+3,fy-5,1,5,"#3a3a52")});
-  // name plate on the desk front
-  const nm=label(a).slice(0,13).trim();R(x+20,fy-12,0,0,"");
-  ptext(x+8,fy+3- FLOOR_H+FLOOR_H,"","#000");
-  const pw=ptw(nm)+4, px=Math.max(x+1,x+34-pw/2);
-  R(px,fy-8,pw,7,sel?"#ffc46b":"#241e36");ptext(px+2,fy-7,nm,sel?"#241e36":"#f4e9d8");
-  // status light on the monitor
-  R(x+44,fy-21,1,1,busy?"#7ee0a1":asleep?"#8aa0d8":"#ffd45c");
-  if(sel){R(x+2,fy-1,SLOT-4,1,"#ffc46b")}
-  return{hx:hx+3,hy:sy-3};
-}
-
-// ---------------------------------------------------------------- sprite mode (artist images in /sprites)
-const SPR={ready:false,img:{},box:{}}, BANDS=[[0,222,203,"office.jpeg"],[222,421,398,"office.jpeg"],[421,640,605,"office.jpeg"]], ROOF=[140,428,401,"roof.jpeg"]; // [top, bottom, floor line] in office.jpeg
-const PEOPLE=[1,2,3,4,5,6];
+// ---------------------------------------------------------------- pictures: a few at a time, and try again when one fails
+const SPR={img:{},box:{},want:[],busy:0,tries:{},missing:false};
 function loadSprites(){
-  const names=S.art||[];if(!names.length||SPR.asked)return;SPR.asked=true;
-  let left=names.length;
-  names.forEach(n=>{const im=new Image();im.onload=()=>{SPR.img[n]=im;if(n.endsWith(".png"))SPR.box[n]=bbox(im);if(--left===0)SPR.ready=!!SPR.img["office.jpeg"]};
-    im.onerror=()=>{if(--left===0)SPR.ready=!!SPR.img["office.jpeg"]};im.src="/sprites/"+n;});
+  const names=S.art||[];SPR.missing=!names.includes("office.jpeg");
+  names.forEach(n=>{if(!(n in SPR.tries)){SPR.tries[n]=0;SPR.want.push(n)}});
+  SPR.want.sort((a,b)=>b.endsWith("jpeg")-a.endsWith("jpeg"));nextSprite();
+}
+function nextSprite(){
+  while(SPR.busy<4&&SPR.want.length){const n=SPR.want.shift(),im=new Image();SPR.busy++;
+    im.onload=()=>{SPR.busy--;try{if(n.endsWith(".png"))SPR.box[n]=bbox(im)}catch(e){SPR.box[n]={x:0,y:0,w:im.width,h:im.height}}SPR.img[n]=im;listSig=headSig="";if(open)renderThread();else renderList();nextSprite()};
+    im.onerror=()=>{SPR.busy--;const k=++SPR.tries[n];setTimeout(()=>{SPR.want.push(n);nextSprite()},Math.min(10000,400*k));nextSprite()};
+    im.src="/sprites/"+n+(SPR.tries[n]?"?again="+SPR.tries[n]:"")}
 }
 function bbox(im){const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d");g.drawImage(im,0,0);
   const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   return{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
 // optional artwork: office-day.jpeg and roof-day.jpeg replace the night pictures between 7:00 and 18:00
-const bg=n=>{const h=new Date().getHours();return(h>=7&&h<18&&SPR.img[n.replace(".jpeg","-day.jpeg")])||SPR.img[n]};
+const daytime=()=>{const h=new Date().getHours();return h>=7&&h<18};
+const bg=n=>(daytime()&&SPR.img[n.replace(".jpeg","-day.jpeg")])||SPR.img[n];
+const personOf=a=>1+hash(a.id)%6;
 function sp(person,pose){const order={ask:["ask","stand","walk","sip","work"],cheer:["cheer","walk","stand","work"],work:["work"],sip:["sip","work"],stand:["stand","walk","sip","work"],walk:["walk","stand","work"]}[pose];
   for(const k of order){const n=`p${person}-${k}.png`;if(SPR.img[n])return n}return null}
+function avatar(c,a){const n=`p${personOf(a)}-stand.png`,im=SPR.img[n],b=SPR.box[n];c.width=c.height=108;if(!im)return;
+  const g=c.getContext("2d"),s=b.h*.36;g.imageSmoothingQuality="high";g.drawImage(im,b.x+b.w*.5-s/2,b.y-s*.06,s,s,0,0,108,108)}
+
+// ---------------------------------------------------------------- the office
+// [picture, top, floor line, bottom, lamps (x,y), string lights y], in pixels of the artwork
+const ART=1493,FLOOR=58;
+const ROOF={pic:"roof.jpeg",t:176,f:401,b:428,lamps:[[368,274],[838,274],[1218,274]],bulbs:254,racks:[[16,322],[1433,322]],clock:[1080,292]};
+const FLOORS=[{pic:"office.jpeg",t:236,f:398,b:421,lamps:[[382,272],[838,272]],bulbs:254,racks:[]},
+  {pic:"office.jpeg",t:440,f:605,b:624,lamps:[[1218,474]],bulbs:457,racks:[[16,524]]},
+  {pic:"office.jpeg",t:30,f:203,b:220,lamps:[[368,70],[838,70],[1218,70]],bulbs:50,racks:[[16,120],[1433,120]],clock:[1080,89]}];
+let rows=[],boxes=[],overSig="";
+const plateScale=sc=>Math.max(2,Math.min(3,Math.round(2.4*sc)));
+function plan(W,H){
+  const by={};S.agents.forEach(a=>(by[a.project]=by[a.project]||[]).push(a));
+  const names=Object.keys(by).sort((a,b)=>by[b].length-by[a].length),min=W/ART;let best=null;
+  for(let per=2;per<=9;per++){
+    const r=[];names.forEach(n=>{for(let i=0;i<by[n].length;i+=per)r.push({name:i?"":n.split("/").pop(),agents:by[n].slice(i,i+per)})});
+    if(!r.length)r.push({name:"",agents:[]});
+    const units=k=>{let u=ROOF.f-ROOF.t+FLOOR;for(let i=1;i<k;i++)u+=FLOORS[(i-1)%3].f-FLOORS[(i-1)%3].t+FLOOR;return u};
+    const cap=Math.min(1.5,W/per/178);if(cap<min&&per>2)continue;
+    while(H/units(r.length)>cap&&H/units(r.length+1)>=min)r.push({name:"",agents:[]}); // furnished, empty floors up to the top
+    const sc=Math.max(min,Math.min(cap,H/units(r.length)));
+    if(!best||sc>best.sc*1.02)best={sc,per,r,u:units(r.length)};
+  }
+  const extra=Math.max(0,H-best.u*best.sc)/best.r.length;let y=0;
+  best.r.forEach((r,i)=>{r.a=i?FLOORS[(i-1)%3]:ROOF;r.y=y;r.wall=(r.a.f-r.a.t)*best.sc;r.depth=FLOOR*best.sc+extra;r.h=r.wall+r.depth;r.floor=y+Math.min(r.wall+r.depth*.66,r.h-11*plateScale(best.sc)-11*best.sc);y+=r.h;
+    r.x0=(ART-W/best.sc)*[0,1,.45,.8][i%4]});
+  rows=best.r;return{sc:best.sc,per:best.per,H:y};
+}
+function glow(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,"transparent");ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1}
 function drawSprite(name,cx,floor,k,flip){const im=SPR.img[name],b=SPR.box[name];if(!im)return null;
   const w=b.w*k,h=b.h*k;ctx.save();if(flip){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0)}
   ctx.drawImage(im,b.x,b.y,b.w,b.h,cx-w/2,floor-h,w,h);ctx.restore();return{top:floor-h,w,h}}
-function plaque(cx,y,text,sel){ctx.save();const s=2,t=text.toUpperCase(),w=(ptw(t)+8)*s;
-  ctx.fillStyle=sel?"#ffc46b":"#3a2416";ctx.fillRect(cx-w/2,y,w,9*s);ctx.fillStyle=sel?"#c98a2e":"#6b4026";ctx.fillRect(cx-w/2+s,y+s,w-2*s,7*s);
-  ctx.translate(cx-w/2+4*s,y+2*s);ctx.scale(s,s);ptext(0,0,t,sel?"#241e36":"#f4e9d8");ctx.restore()}
-const fmtTok=n=>!n?"0":n>=1e9?(n/1e9).toFixed(1)+"B":n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?Math.round(n/1e3)+"k":String(n);
-function drawSpriteOffice(){
-  const W=wrap.clientWidth-6,dpr=window.devicePixelRatio||1,perRow=Math.max(3,Math.min(8,Math.floor(W/165)));
-  const floors={};S.agents.forEach(a=>(floors[a.project]=floors[a.project]||[]).push(a));
-  const rows=[];Object.keys(floors).sort((a,b)=>floors[b].length-floors[a].length).forEach(n=>{const l=floors[n];for(let i=0;i<l.length;i+=perRow)rows.push({name:n,agents:l.slice(i,i+perRow),first:i===0})});
-  let y=0;
-  // each floor = the wall from the artwork + a deeper wooden floor in front of it, so desks stand ON the floor
-  rows.forEach((r,i)=>{const b=i===0&&SPR.img["roof.jpeg"]?ROOF:SPR.img["roof.jpeg"]?BANDS[1+(i-1)%2]:BANDS[i%3];r.band=b;r.y=y;r.wallH=W*(b[2]-b[0])/1493;r.top=b===ROOF?W*(b[2]-b[0]-215)/1493:0;r.depth=Math.max(64,r.wallH*.36);
-    r.base=y+r.wallH;r.h=r.wallH+r.depth;r.floor=r.base+r.depth*.62;y+=r.h});
-  const H=Math.max(y,200);
-  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+"px";cv.style.height=H+"px"}
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-  ctx.fillStyle="#120f1e";ctx.fillRect(0,0,W,H);bubbles=[];
-  const slot=W/perRow, refH=(SPR.box["p1-work.png"]||{h:300}).h;
-  rows.forEach(r=>{const b=r.band,off=bg(b[3]),OW=off.width/1493;
-    ctx.drawImage(off,0,b[0]*OW,1493*OW,(b[2]-b[0])*OW,0,r.y,W,r.wallH);                 // wall
-    ctx.drawImage(off,0,(b[2]+2)*OW,1493*OW,(b[1]-b[2]-4)*OW,0,r.base,W,r.depth);        // planks stretched into a floor
-    const g=ctx.createLinearGradient(0,r.base,0,r.base+r.depth);g.addColorStop(0,"rgba(20,12,30,.55)");g.addColorStop(.35,"rgba(20,12,30,.12)");g.addColorStop(1,"rgba(20,12,30,.30)");
-    ctx.fillStyle=g;ctx.fillRect(0,r.base,W,r.depth);
-    ctx.fillStyle="#2a1a12";ctx.fillRect(0,r.base,W,2);ctx.fillStyle="#120f1e";ctx.fillRect(0,r.y+r.h-3,W,3);
-    if(r.first){ctx.save();ctx.font="600 13px ui-rounded,system-ui";const t=r.name.split("/").pop(),tw=ctx.measureText(t).width;
-      ctx.fillStyle="rgba(18,15,30,.85)";ctx.fillRect(8,r.y+8,tw+16,22);ctx.fillStyle="#f4e9d8";ctx.fillText(t,16,r.y+23);ctx.restore()}
-    const k=(r.wallH-r.top)*0.50/refH;
-    const shadow=(x,w)=>{ctx.fillStyle="rgba(10,6,16,.35)";ctx.beginPath();ctx.ellipse(x,r.floor,w/2,Math.max(4,w*.07),0,0,7);ctx.fill()};
-    r.agents.forEach((a,i)=>{const cx=slot*(i+.5),person=PEOPLE[hash(a.id)%PEOPLE.length],[st]=statusOf(a),sel=selected===a.id;
-      const hasQ=asking(a)||!!a.stopped,lit=inSpot(a),cheer=justDone(a);ctx.globalAlpha=lit?1:.2;
-      // thinking = coffee at desk, tool = typing, question = standing with coffee, nothing to do = walking
-      const pose=a.status==="busy"?(a.activity?"work":"sip"):hasQ?"ask":cheer?"cheer":"walk", away=a.status!=="busy";
-      shadow(cx+slot*.04,slot*.62);
-      if(away&&SPR.img["desk.png"])drawSprite("desk.png",cx+slot*.08,r.floor+2,k,false);
-      let x=away?cx-slot*.3:cx,flip=false;
-      if(pose==="walk"||pose==="cheer"&&!SPR.img[`p${person}-cheer.png`]){const ph=((tick+hash(a.id)%400)%400)/400,tri=ph<.5?ph*2:2-ph*2;x=cx-slot*.32+tri*slot*.64;flip=ph>=.5}
-      const name=sp(person,pose),bob=pose==="walk"&&tick%6<3?1:0;
-      const d=name?drawSprite(name,x,r.floor+2-bob,k*(away?0.84:1),flip):null;
-      // helpers (running subagents) as small people beside the desk
-      (a.subagents||[]).filter(s=>!s.finished).slice(0,2).forEach((s,j)=>{const hp=PEOPLE[hash(s.id)%6],hn=sp(hp,"walk");if(hn)drawSprite(hn,cx+slot*.38-j*14,r.floor+4,k*.55,j%2===1)});
-      const top=d?d.top:r.floor-80, hx=away?x:cx-slot*.12;
-      if(hasQ){if(still||(tick>>3)%2){ctx.fillStyle=a.stopped?"#ff7a7a":"#ffd45c";ctx.fillRect(hx-3,top-20,6,11);ctx.fillRect(hx-3,top-6,6,4)}}
-      if(st==="Asleep"||st==="Quiet for days"){ctx.save();ctx.translate(hx+8+(tick>>3)%3*3,top-14-(tick>>3)%3*3);ctx.scale(2,2);ptext(0,0,"Z","#8aa0d8");ctx.restore()}
-      const room=Math.max(6,Math.floor((slot-18)/8)),nm=label(a);plaque(cx,r.floor+6,nm.length>room?nm.slice(0,room-1).trim()+".":nm,sel);ctx.globalAlpha=1;
-
-      a._box={x:cx-slot/2,y:r.y,w:slot,h:r.h};
-      const say=(text,cls,y)=>bubbles.push({x:hx,y,text,cls,px:1,max:Math.min(190,slot-8)});
-      if(!lit);
-      else if(a.status==="busy")say(a.activity||"Thinking…","",top-6);
-      else if(a.stopped)say("Stopped by an error","stop",top-24);
-      else if(hasQ)say("Has a question for you","wait",top-24);
-      else if(cheer)say("Just finished","done",top-8);
-      else if(sel)say("Free for a new task","",top-8);
-    })});
-  renderBubbles();
-}
-
-let bubbles=[];
+function plate(cx,y,text,on,s){const t=text.toUpperCase(),w=(ptw(t)+8)*s;ctx.save();ctx.translate(Math.round(cx-w/2),Math.round(y));ctx.scale(s,s);
+  ctx.fillStyle="#1b1010";ctx.fillRect(0,1,w/s,9);ctx.fillStyle=on?"#ffc46b":"#8a5538";ctx.fillRect(0,0,w/s,9);ctx.fillStyle=on?"#ffdf9f":"#5a3322";ctx.fillRect(1,1,w/s-2,7);
+  ptext(4,2,t,on?"#2a1a12":"#f6ecdc");ctx.restore()}
 function draw(){
-  if(SPR.ready){unit=1;return drawSpriteOffice()}
-  unit=SCALE;
-  const {W,H}=buildLayout();
-  ctx.setTransform(SCALE,0,0,SCALE,0,0);ctx.imageSmoothingEnabled=false;
-  R(0,0,W,H,"#120f1e");
-  bubbles=[];
-  layout.forEach(f=>{drawFloor(f,W);f.agents.forEach((a,i)=>{const x=MARGIN+i*SLOT;const p=drawAgent(a,x,f.y+FLOOR_H-12);
-    a._box={x,y:f.y,w:SLOT,h:FLOOR_H};if(a.status==="busy")bubbles.push({x:p.hx,y:p.hy,text:a.activity||"Thinking…",cls:""});
-    else if(selected===a.id&&a.status!=="busy")bubbles.push({x:p.hx,y:p.hy,text:"Waiting for you",cls:"wait"});})});
-  if(!S.agents.length){ptext(20,30,"NO AGENTS RUNNING","#a99cc0")}
-  renderBubbles();
+  if(tab!=="office")return;
+  const W=stage.clientWidth,H=stage.clientHeight,dpr=window.devicePixelRatio||1;if(!W||!H)return;
+  const noPics=loaded&&SPR.missing,note=$("note");
+  note.hidden=!(noPics||loaded&&!S.agents.length);
+  if(!note.hidden){const t=noPics?"The office pictures are missing. Copy the whole folder, with “sprites” in it, and run the start script again.":"No agents are running. Start Claude Code in any terminal and it takes a desk here.";if(note.textContent!==t)note.textContent=t}
+  if(!SPR.img["office.jpeg"]||!SPR.img["roof.jpeg"])return;
+  const{sc,per,H:full}=plan(W,H);
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(full*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(full*dpr);cv.style.width=W+"px";cv.style.height=full+"px"}
+  ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingQuality="high";
+  const over=[];boxes=[];const slot=W/per,dark=!(daytime()&&SPR.img["office-day.jpeg"]),t=tick;
+  rows.forEach((r,ri)=>{const a=r.a,im=bg(a.pic),u=im.width/ART,X=x=>(x-r.x0)*sc,Y=y=>r.y+(y-a.t)*sc;
+    ctx.drawImage(im,r.x0*u,a.t*u,W/sc*u,(a.f-a.t)*u,0,r.y,W,r.wall);
+    ctx.drawImage(im,r.x0*u,(a.f+2)*u,W/sc*u,(a.b-a.f-6)*u,0,r.y+r.wall,W,r.depth);
+    const g=ctx.createLinearGradient(0,r.y+r.wall,0,r.y+r.h);g.addColorStop(0,"rgba(20,10,24,.5)");g.addColorStop(.4,"rgba(20,10,24,.05)");g.addColorStop(1,"rgba(20,10,24,.35)");ctx.fillStyle=g;ctx.fillRect(0,r.y+r.wall,W,r.depth);
+    ctx.fillStyle="#100d1c";ctx.fillRect(0,r.y+r.h-Math.max(3,5*sc),W,Math.max(3,5*sc));
+    if(dark){ctx.globalCompositeOperation="lighter";
+      a.lamps.forEach(([x,y],i)=>{const f=.2+.02*Math.sin(t/9+i*2+ri);glow(X(x),Y(y)+26*sc,130*sc,"#ffb45a",f);glow(X(x),r.y+r.wall+r.depth*.4,150*sc,"#ff9a45",f*.55)});
+      for(let i=0;i<51;i++){const x=X(23+i*29.2);if(x<-20||x>W+20)continue;glow(x,Y(a.bulbs),13*sc,"#ffcf70",.28+.22*Math.sin(t/6+i*1.9+ri))}
+      ctx.globalCompositeOperation="source-over"}
+    a.racks.forEach(([x,y],j)=>{for(let i=0;i<12;i++)if(hash(i+"|"+j+ri+(t>>3))%3===0){ctx.fillStyle=i%5?"#6dffa8":"#ffc46b";ctx.fillRect(X(x+5+(i%2)*9+(i%3)*3),Y(y+(i>>1)*13.6),2.6*sc,2.2*sc)}});
+    if(a.clock){const d=new Date(),cx=X(a.clock[0]),cy=Y(a.clock[1]);ctx.fillStyle="#e9e6ee";ctx.beginPath();ctx.arc(cx,cy,12*sc,0,7);ctx.fill();ctx.strokeStyle="#2a2238";ctx.lineCap="round";
+      [[d.getHours()/12+d.getMinutes()/720,6.5,2.4],[d.getMinutes()/60,10,1.7]].forEach(([f,l,w])=>{ctx.lineWidth=w*sc;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.sin(f*6.2832)*l*sc,cy-Math.cos(f*6.2832)*l*sc);ctx.stroke()})}
+    const k=112*sc/(SPR.box["p1-work.png"]||{h:300}).h,ps=plateScale(sc);
+    r.agents.forEach((ag,i)=>{const cx=slot*(i+.5),who=personOf(ag),n=needs(ag),busy=ag.status==="busy",lit=inSpot(ag),cheer=justDone(ag),fl=r.floor;
+      ctx.globalAlpha=lit?1:.22;
+      if(open===ag.id){ctx.save();ctx.globalAlpha=.55;ctx.translate(cx,fl);ctx.scale(1,.2);const g=ctx.createRadialGradient(0,0,0,0,0,105*sc);g.addColorStop(0,"#ffd98a");g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.fillRect(-110*sc,-110*sc,220*sc,220*sc);ctx.restore();ctx.globalAlpha=lit?1:.22}
+      const shade=(x,w)=>{ctx.fillStyle="rgba(10,6,16,.38)";ctx.beginPath();ctx.ellipse(x,fl,w/2,w*.075,0,0,7);ctx.fill()};
+      shade(cx+6*sc,118*sc);
+      if(!busy)drawSprite("desk.png",cx+14*sc,fl+2,k,false);
+      // working = typing, thinking = coffee at the desk, needs you = standing, nothing to do = walking
+      const pose=busy?(ag.activity?"work":"sip"):n?"ask":cheer?"cheer":"walk";let x=busy?cx:cx-58*sc,flip=false;
+      if(pose==="walk"||cheer&&!SPR.img[`p${who}-cheer.png`]){const ph=((t+hash(ag.id)%400)%400)/400,tri=ph<.5?ph*2:2-ph*2;x=cx+(tri-.5)*120*sc;flip=ph>=.5}
+      const name=sp(who,pose),bob=pose==="walk"&&t%6<3?1:0,d=name&&drawSprite(name,x,fl+2-bob,k*(busy?1:.86),flip);
+      if(busy&&dark&&lit){ctx.globalCompositeOperation="lighter";glow(cx+26*sc,fl-72*sc,46*sc,"#4fc3ff",.2+.07*Math.sin(t/3+i*2));ctx.globalCompositeOperation="source-over"}
+      (ag.subagents||[]).filter(s=>!s.finished).slice(0,2).forEach((s,j)=>{const hn=sp(1+hash(s.id)%6,"walk");if(hn)drawSprite(hn,cx+(70-j*16)*sc,fl+5,k*.5,j%2===1)});
+      const top=d?d.top:fl-100*sc;
+      if(groupOf(ag)==="free"&&!cheer&&(S.now-(ag.lastWrite||0))>5400){ctx.save();ctx.translate(x+10*sc+(t>>3)%3*3,top-12-(t>>3)%3*4);ctx.scale(2,2);ptext(0,0,"Z","#b9c8ff");ctx.restore()}
+      const room=Math.floor((slot-14)/4/ps)-2,nm=label(ag);plate(cx,fl+6*sc,nm.length>room?nm.slice(0,room-1)+".":nm,open===ag.id,ps);
+      ctx.globalAlpha=1;boxes.push({id:ag.id,x:cx-slot/2,y:r.y,w:slot,h:r.h});
+      if(!lit)return;
+      if(n)over.push(["ping",x,top-5,n]);
+      else if(busy&&ag.activity)over.push(["bubble",cx,top-5,ag.activity,Math.min(210,slot-10)]);
+      else if(cheer)over.push(["bubble done",cx,top-5,"Done",100]);
+    });
+    if(r.name){ctx.font="600 13px ui-rounded,'Segoe UI',system-ui";const w=ctx.measureText(r.name).width;ctx.fillStyle="rgba(16,13,28,.82)";ctx.beginPath();ctx.roundRect(10,r.y+10,w+20,25,7);ctx.fill();ctx.fillStyle="#f6ecdc";ctx.fillText(r.name,20,r.y+27)}
+  });
+  if(dark&&!still)for(let i=0;i<26;i++){const x=(hash("d"+i)%997/997*W+Math.sin((t+i*40)/50)*18),y=full-((t*.35+hash("y"+i)%full)%full);ctx.fillStyle="#ffdf9f";ctx.globalAlpha=.16+.14*Math.sin(t/12+i);ctx.fillRect(x,y,2,2)}
+  ctx.globalAlpha=1;
+  const sig=JSON.stringify(over.map(o=>[o[0],Math.round(o[1]/3),Math.round(o[2]/3),o[3]]));
+  if(sig!==overSig){overSig=sig;$("over").innerHTML=over.map(o=>{const h=o[4]?Math.min(o[4],String(o[3]).length*7.2+18)/2:16;return `<div class="${o[0]}" style="left:${Math.max(h+4,Math.min(W-h-4,o[1]))}px;top:${Math.max(32,o[2])}px${o[4]?`;max-width:${o[4]}px`:""}">${esc(o[3])}</div>`}).join("")}
 }
-const wrap=document.getElementById("officeWrap");
-function renderBubbles(){
-  wrap.querySelectorAll(".bubble").forEach(b=>b.remove());
-  bubbles.forEach(b=>{const d=document.createElement("div");d.className="bubble "+b.cls;d.textContent=b.text;const u=b.px?1:SCALE;if(b.max)d.style.maxWidth=b.max+"px";const half=Math.min(b.max||190,b.text.length*6.6+20)/2;d.style.left=Math.max(half+4,Math.min(wrap.scrollWidth-half-4,b.x*u))+"px";d.style.top=b.y*u+"px";wrap.appendChild(d)});
-}
+const hit=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return boxes.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)};
+cv.addEventListener("click",e=>{const b=hit(e);if(b)openChat(b.id)});
+cv.addEventListener("pointermove",e=>{const b=hit(e),a=b&&agent(b.id);cv.style.cursor=a?"pointer":"default";cv.title=a?`${label(a)}, ${a.role}: ${work(a)}`:""});
 
-// ---------------------------------------------------------------- interaction
-cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/unit,y=(e.clientY-r.top)/unit;
-  const a=S.agents.find(a=>a._box&&x>=a._box.x&&x<a._box.x+a._box.w&&y>=a._box.y&&y<a._box.y+a._box.h);if(a)select(a.id)});
-function select(id){selected=id;renaming=false;renderPanel(true);draw();const a=S.agents.find(a=>a.id===id);if(a&&a._box)wrap.scrollTo({top:a._box.y*unit-40,behavior:"smooth"})}
-
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ago=t=>{if(!t)return"–";const s=S.now-t;if(s<60)return"just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return Math.round(s/86400)+" d ago"};
-const label=a=>a.nick||a.name;
-const asking=a=>!!(a.ask&&a.ask.questions.length);
-const groupOf=a=>a.status==="busy"?"busy":asking(a)||a.stopped?"wait":"free";
-const justDone=a=>groupOf(a)==="free"&&S.now-(a.lastWrite||0)<180;
-// the spotlight: a status button or the search box dims everyone else in the office
-let spot=null,find="";
-const matches=a=>!find||[a.nick,a.name,a.title,a.project,a.activity].join(" ").toLowerCase().includes(find);
-const inSpot=a=>(!spot||groupOf(a)===spot)&&matches(a);
-function statusOf(a){if(a.status==="busy")return[a.activity?"Working":"Thinking","var(--busy)"];if(a.stopped)return["Stopped","var(--blocked)"];if(a.ask&&a.ask.questions.length)return["Waiting for you","var(--wait)"];const m=(S.now-(a.lastWrite||a.updatedAt))/60;return m>1440?["Quiet for days","var(--blocked)"]:m>90?["Asleep","var(--sleep)"]:["Free","#7fd7e8"]}
-
-let panelSig="",renaming=false,moreOpen=false;
-const typingIn=el=>el.contains(document.activeElement)&&["TEXTAREA","INPUT","SELECT"].includes(document.activeElement.tagName);
-function renderPanel(force){
-  const p=document.getElementById("panel"),a=S.agents.find(a=>a.id===selected);
-  if(!a){panelSig="";p.innerHTML='<h2>Pick an agent</h2><div class="sub">Click anyone in the office to see what they\'re doing.</div>';return}
-  const [st,col]=statusOf(a),subs=a.subagents||[],run=subs.filter(s=>!s.finished),done=subs.filter(s=>s.finished);
-  const todos=(S.tasks||[]).filter(t=>!t.done),others=S.agents.filter(b=>b.id!==a.id&&b.status==="busy");
-  const sig=JSON.stringify([a.id,a.nick,a.title,st,a.activity,a.said,a.prompt,run.length,done.length,todos.length,others.map(b=>b.id),lastSent(a),renaming,Math.floor(S.now/60)]);
-  if(!force&&(sig===panelSig||pressing||typingIn(p)))return;
-  panelSig=sig;
-  p.innerHTML=`${renaming?`<form class="name" id="nameForm"><input id="nameInput" value="${esc(a.nick||"")}" maxlength="60" placeholder="${esc(a.name)}" aria-label="Your name for this agent"><button class="plain">Save name</button></form><div class="sub">Its terminal tab gets this name too. Leave it empty to go back to ${esc(a.name)}.</div>`
-    :`<div class="head"><h2>${esc(label(a))}</h2><button class="plain" id="rename">Rename</button></div><div class="sub">${esc([a.nick?a.name:"",a.title&&a.title!==a.name?a.title:""].filter(Boolean).join(", "))}</div>`}
-  <span class="pill" style="background:${col}">${st}</span>
-  <div class="now">${esc(a.status==="busy"?(a.activity||"Thinking"):a.stopped||(a.said||"No message yet"))}</div>
-  ${a.status==="busy"&&a.said?`<dl><dt>Last said</dt><dd>${esc(a.said)}</dd></dl>`:""}
-  <div class="tell">
-    <div class="send"><textarea data-draft="${a.id}" rows="2" placeholder="Message ${esc(label(a))}" aria-label="Message ${esc(label(a))}">${esc(drafts[a.id]||"")}</textarea><button data-act="custom">Send</button></div>
-    <div class="acts"><button data-act="status">Ask for status</button>
-      ${todos.length?`<select data-act="task" aria-label="Give it one of my to-dos"><option value="">Give it a to-do</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select>`:""}
-      ${a.status!=="busy"&&others.length?`<select data-act="help" aria-label="Ask it to help another agent"><option value="">Help another agent</option>${others.map(b=>`<option value="${b.id}">${esc(label(b))}</option>`).join("")}</select>`:""}</div>
-    ${sentLine(a)}
-  </div>
-  <details id="more" ${moreOpen?"open":""}><summary>More about this agent</summary><dl>
-   <dt>Your last request</dt><dd>${esc(a.prompt||"None yet")}</dd>
-   <dt>Tokens (not counting cached reads)</dt><dd>${a.tokens?`<b>${fmtTok(a.tokens.today)}</b> today, ${fmtTok(a.tokens.work)} in total, helpers ${fmtTok(a.helperTokens&&a.helperTokens.work)}`:"Counting…"}</dd>
-   <dt>Project</dt><dd>${esc(a.cwd)}</dd>
-   <dt>Started</dt><dd>${ago(a.startedAt)}</dd>
-   <dt>Last activity</dt><dd>${ago(a.lastWrite)}</dd>
-   <dt>Helpers today</dt><dd>${run.length} working, ${done.length} finished
-     <ul class="helpers">${run.concat(done).slice(0,10).map(s=>`<li>${s.finished?"Finished":"Working"}: ${esc(s.desc)} <span style="color:var(--dim)">(${esc(s.type)}, ${esc(s.model)})</span></li>`).join("")}</ul></dd>
-   <dt>Resume in a terminal</dt><dd><code>claude --resume ${esc(a.id)}</code></dd>
-  </dl></details>`;
-  const $=id=>document.getElementById(id);
-  $("more").ontoggle=e=>moreOpen=e.target.open;
-  if($("rename"))$("rename").onclick=()=>{renaming=true;renderPanel(true);$("nameInput").focus()};
-  if($("nameForm")){$("nameForm").onsubmit=async e=>{e.preventDefault();const r=await post("/api/name",{sessionId:a.id,name:$("nameInput").value});if(!r.ok)return toast("Couldn't save the name. Is the monitor running?");
-      const d=await r.json();a.nick=d.nick;renaming=false;renderPanel(true);toast(d.tab?`Saved. Its terminal tab is now “${label(a)}”`:"Name saved")};
-    $("nameInput").onkeydown=e=>{if(e.key==="Escape"){renaming=false;renderPanel(true)}}}
-  wire(p,a);
+// ---------------------------------------------------------------- chat list
+let listSig="";
+function renderList(){
+  const list=S.agents.filter(inSpot).sort((a,b)=>(needs(b)>0)-(needs(a)>0)||(b.lastWrite||0)-(a.lastWrite||0));
+  const last=a=>a.stopped||(a.status==="busy"?a.activity||"Thinking…":asking(a)?a.ask.questions[a.ask.questions.length-1]:a.said||"No messages yet").replace(/[*`#]/g,"");
+  const sig=JSON.stringify([list.map(a=>[a.id,label(a),a.role,last(a),needs(a),statusOf(a)[1]]),Math.floor((S.now||0)/60),loaded]);
+  if(sig===listSig||pressing)return;listSig=sig;
+  const f=document.activeElement?.dataset?.open,y=$("rows").scrollTop;
+  $("rows").innerHTML=list.map(a=>{const n=needs(a);return `<button class="row${n?" need":""}" data-open="${a.id}"><span class="av" style="--c:${statusOf(a)[1]}"><canvas></canvas><i></i></span>
+    <span style="min-width:0"><span class="who"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span></span><span class="last" style="display:block">${esc(last(a))}</span></span>
+    <span class="side"><span>${a.lastWrite?(S.now-a.lastWrite<79200?clock(a.lastWrite*1000):ago(a.lastWrite).replace(" ago","")):""}</span>${n?`<span class="count">${n}<span class="sr"> need your answer</span></span>`:`<span class="sr">${statusOf(a)[0]}</span>`}</span></button>`}).join("")
+    ||`<p class="empty">${!loaded?"Opening the office…":S.agents.length?"No agent matches.":"Your agents show up here as soon as one is running."}</p>`;
+  $("rows").scrollTop=y;
+  $("rows").querySelectorAll(".row").forEach(b=>{avatar(b.querySelector("canvas"),agent(b.dataset.open));b.onclick=()=>openChat(b.dataset.open)});
+  if(f)$("rows").querySelector(`[data-open="${f}"]`)?.focus();
 }
 
-// ---------------------------------------------------------------- inbox: answer / assign / help
-const drafts={};
+// ---------------------------------------------------------------- one conversation
+const drafts={};let chat=[],chatSig="",headSig="",actSig="",moreOpen=false;
+function openChat(id){
+  if(open)drafts[open]=$("draft").value;
+  open=id;chat=[];chatSig=headSig=actSig="";moreOpen=false;const a=agent(id);if(!a)return closeChat();
+  $("list").hidden=true;$("thread").hidden=false;$("msgs").innerHTML="";$("draft").value=drafts[id]||"";$("draft").placeholder="Message "+label(a);$("draft").setAttribute("aria-label","Message "+label(a));
+  renderThread();loadChat(true);draw();if(matchMedia("(hover:hover)").matches)$("draft").focus();
+  const b=boxes.find(b=>b.id===id);if(b&&tab==="office")stage.scrollTo({top:b.y-30,behavior:still?"auto":"smooth"});
+}
+function closeChat(){const id=open;if(open)drafts[open]=$("draft").value;open=null;$("thread").hidden=true;$("list").hidden=false;listSig="";renderList();draw();$("rows").querySelector(`[data-open="${id}"]`)?.focus()}
+async function loadChat(first){
+  const id=open;if(!id)return;
+  try{const r=await fetch("/api/chat?id="+encodeURIComponent(id));if(!r.ok)throw 0;const d=await r.json();if(open!==id)return;chat=d.messages;renderMsgs(first)}
+  catch(e){if(first&&open===id)$("msgs").innerHTML='<p class="empty">Couldn\'t load this conversation. Trying again.</p>'}
+}
+const inline=s=>esc(s).replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+function rich(t){ // just enough Markdown, always escaped first
+  return t.split(/```[^\n]*\n?/).map((part,i)=>{if(i%2)return`<pre>${esc(part.trimEnd())}</pre>`;
+    let out="",ul=[],p=[];const flush=()=>{if(p.length)out+=`<p>${p.map(inline).join("<br>")}</p>`;if(ul.length)out+=`<ul>${ul.map(x=>`<li>${inline(x)}</li>`).join("")}</ul>`;p=[];ul=[]};
+    part.split("\n").forEach(l=>{const li=l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/),h=l.match(/^#{1,6}\s+(.*)/);
+      if(!l.trim())flush();else if(li){if(p.length)flush();ul.push(li[1])}else{if(ul.length)flush();p.push(h?`**${h[1].replace(/\*\*/g,"")}**`:l)}});flush();return out}).join("")}
+function renderMsgs(jump){
+  const a=agent(open);if(!a)return;const squash=s=>s.replace(/\s+/g," ").trim();
+  const mine=chat.filter(m=>m.who==="you").map(m=>squash(m.text));
+  // messages you sent from here that the agent hasn't picked up yet
+  const waiting=(S.outbox||[]).filter(o=>o.sessionId===a.id&&S.now-o.created<86400&&!mine.some(m=>m.includes(squash(o.text).slice(0,300)))).slice(0,5).reverse()
+    .map(o=>({who:"you",text:o.text,at:new Date(o.created*1000).toISOString(),st:{queued:"waiting to send",sending:"sending",sent:a.ask&&a.ask.dialog?"Waiting behind the question in its terminal":"Delivered, not read yet",failed:"Not delivered. "+(o.note||"")}[o.status],fail:o.status==="failed"}));
+  const all=chat.concat(waiting).sort((x,y)=>new Date(x.at||0)-new Date(y.at||0)),sig=JSON.stringify([all,a.status==="busy"&&a.activity]);
+  if(sig===chatSig||pressing||String(getSelection()).length)return;chatSig=sig;
+  const el=$("msgs"),end=jump||el.scrollHeight-el.scrollTop-el.clientHeight<80;let day="";
+  el.innerHTML=all.map(m=>{const d=m.at?new Date(m.at):null,dd=d?d.toDateString():"",line=dd&&dd!==day?`<div class="dayline">${dd===new Date().toDateString()?"Today":d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"short"})}</div>`:"";day=dd||day;
+    const from=m.who==="peer"&&S.agents.find(b=>b.name===m.name);
+    return `${line}<div class="msg ${m.who}${m.fail?" fail":""}">${m.who==="peer"?`<span class="from">${esc(from?`${label(from)}, ${from.role}`:m.name||"Another agent")}</span>`:`<span class="sr">${m.who==="you"?"You":esc(label(a))}:</span>`}${rich(m.text)}<time>${d?clock(d):""}${m.st?` ${esc(m.st)}`:""}</time></div>`}).join("")
+    +(all.length?"":'<p class="empty">No messages yet. Say what you need below.</p>')+(a.status==="busy"?`<div class="now">${esc(a.activity||"Thinking…")}</div>`:"");
+  if(end)el.scrollTop=el.scrollHeight;
+}
+function renderThread(){
+  const a=agent(open);if(!a)return closeChat();
+  const[st,col]=statusOf(a),hs=JSON.stringify([label(a),a.role,st,moreOpen,moreOpen&&Math.floor(S.now/60)]);
+  if(hs!==headSig&&!pressing){headSig=hs;
+    $("head").innerHTML=`<button class="ghost" id="back" aria-label="Back to all chats">‹</button><span class="av" style="--c:${col}"><canvas></canvas><i></i></span><span class="txt"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span>, ${st.toLowerCase()}</span><button class="ghost" id="info" aria-expanded="${moreOpen}">Profile</button>`;
+    avatar($("head").querySelector("canvas"),a);$("back").onclick=closeChat;$("info").onclick=()=>{moreOpen=!moreOpen;headSig="";renderThread()};
+    const typing=$("more").contains(document.activeElement)&&document.activeElement.tagName==="INPUT";
+    $("more").hidden=!moreOpen;if(moreOpen&&!typing)profile(a)}
+  const n=needs(a),todos=(S.tasks||[]).filter(t=>!t.done),busy=S.agents.filter(b=>b.id!==a.id&&b.status==="busy"),q=a.ask||{questions:[]};
+  const as=JSON.stringify([a.id,n,a.stopped,q,a.status==="busy",todos.map(t=>t.id),busy.map(b=>[b.id,label(b)])]);
+  if(as===actSig||pressing||document.activeElement?.closest?.("#act select"))return;actSig=as;
+  const extras=`<button data-act="status">Ask for status</button>${todos.length?`<select data-do="task" aria-label="Give it one of my to-dos"><option value="">Give a to-do</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select>`:""}${a.status!=="busy"&&!n&&busy.length?`<select data-do="help" aria-label="Ask it to help another agent"><option value="">Help another agent</option>${busy.map(b=>`<option value="${b.id}">${esc(label(b))}, ${esc(b.role)}</option>`).join("")}</select>`:""}`;
+  $("act").innerHTML=!n?`<div class="acts">${extras}</div>`:`<div class="need"><h3><span class="count">${n}</span>${a.stopped?"Stopped by an error":"Needs your answer"}</h3>
+    <div class="q">${a.stopped?esc(a.stopped):q.questions.map((x,i)=>`<div>${esc(x)}</div>${((q.options||[])[i]||[]).length?`<ol>${q.options[i].map(o=>`<li>${esc(o)}</li>`).join("")}</ol>`:""}`).join("")}</div>${q.dialog&&!a.stopped?`<div class="rec"><b>Answer this in its terminal tab</b> (${esc(a.nick||a.name)}). Messages you send here wait until you do.</div>`:""}${q.rec&&!a.stopped?`<div class="rec"><b>It recommends:</b> ${esc(q.rec)}</div>`:""}
+    <div class="acts">${a.stopped?'<button class="go" data-act="retry">Try again</button>':q.dialog?"":(q.rec?'<button class="go" data-act="rec">Go with it</button>':'<button class="go" data-act="askrec">Ask what it recommends</button>')+'<button data-act="yes">Yes</button><button data-act="no">No</button>'}${q.dialog&&!a.stopped?"":'<button data-act="hide">Not now</button>'}</div></div>`;
+  $("act").querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;if(k==="hide"){markSeen(a);render()}else send(a,TEMPL[k],b.textContent)});
+  $("act").querySelectorAll("[data-do]").forEach(s=>s.onchange=()=>{if(!s.value)return;const v=s.value;s.blur();
+    if(s.dataset.do==="task")send(a,TEMPL.task(S.tasks.find(t=>t.id===v).text),"to-do");else{const b=agent(v);if(b)send(a,TEMPL.help(b),"help "+b.name)}});
+}
+function profile(a){
+  const subs=a.subagents||[],run=subs.filter(s=>!s.finished),done=subs.filter(s=>s.finished);
+  $("more").innerHTML=`<form><label>Nickname<input name="alias" maxlength="24" value="${esc(label(a))}"></label><label>Job title<input name="role" maxlength="40" value="${a.roleSet?esc(a.role):""}" placeholder="${esc(a.role)} (from its work)"></label><label>Terminal tab name<input name="nick" maxlength="60" value="${esc(a.nick||"")}" placeholder="${esc(a.name)}"></label><button class="ghost">Save</button></form>
+  <dl><dt>Working on</dt><dd>${esc(a.title||"Nothing yet")}</dd><dt>Session and folder</dt><dd>${esc(a.name)}, ${esc(a.cwd)}</dd>
+  <dt>Tokens, not counting cached reads</dt><dd>${a.tokens?`${fmtTok(a.tokens.today)} today, ${fmtTok(a.tokens.work)} in total`:"Counting…"}</dd>
+  <dt>Started</dt><dd>${ago(a.startedAt)}</dd><dt>Helpers today</dt><dd>${run.length} working, ${done.length} finished<ul>${run.concat(done).slice(0,8).map(s=>`<li>${esc(s.desc)}${s.finished?"":" (working)"}</li>`).join("")}</ul></dd>
+  <dt>Open it in a terminal</dt><dd><code>claude --resume ${esc(a.id)}</code></dd></dl>`;
+  $("more").querySelector("form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),alias=f.get("alias").trim(),role=f.get("role").trim(),nick=f.get("nick").trim();
+    try{const r=await post("/api/person",{sessionId:a.id,alias,role});if(!r.ok)throw 0;if(nick!==(a.nick||"")){const r2=await post("/api/name",{sessionId:a.id,name:nick});if(!r2.ok)throw 0}
+      document.activeElement.blur();moreOpen=false;headSig="";toast("Profile saved");await poll()}catch(x){toast("Couldn't save. Is Agent Office running?")}};
+}
+$("draft").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("say").requestSubmit()}if(e.key==="Escape")closeChat()});
+$("say").onsubmit=e=>{e.preventDefault();const a=agent(open);if(a)send(a,$("draft").value,"own answer")};
+
+// ---------------------------------------------------------------- answering
 const TEMPL={
   rec:"Go with your recommendation and continue the work.",
   retry:"You stopped because of an error. Please continue from where you stopped.",
@@ -427,78 +436,40 @@ const TEMPL={
   status:"Status check: what are you working on, is anything blocking you, and what do you need from me? Give each decision with your recommendation. If your work is finished, say so in one line.",
   task:t=>`New task from me: ${t}\nWork on it now. If you need a decision, ask me with your recommendation.`,
   help:(b)=>`You're free, so please help ${b.name}${b.title?` (working on: ${b.title})`:""}. Message it with SendMessage, agree on one part you can take over without editing the same files, then do it and report back to it and me.`};
-function waitMin(a){return (S.now-(a.lastWrite||a.updatedAt))/60}
-function fmtWait(m){return m<60?Math.round(m)+" min":m<1440?Math.round(m/60)+" h":Math.round(m/1440)+" d"}
-const post=(url,body)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});
 async function send(a,text,how){
   if(!text.trim())return;
-  const r=await post("/api/send",{sessionId:a.id,name:a.name,cwd:a.cwd,text,label:how});
-  if(r.ok){const it=await r.json();S.outbox=[it,...(S.outbox||[])];drafts[a.id]="";markSeen(a);toast(`Sending to ${label(a)}…`);document.activeElement?.blur();renderAsks(true);renderPanel(true)}else toast("Couldn't queue the message. Is the monitor running?");
+  try{const r=await post("/api/send",{sessionId:a.id,name:a.name,cwd:a.cwd,text,label:how});if(!r.ok)throw 0;
+    S.outbox=[await r.json(),...(S.outbox||[])];if(how==="own answer"){$("draft").value="";drafts[a.id]=""}markSeen(a);chatSig="";render();renderMsgs(true)}
+  catch(e){toast("Couldn't send the message. Is Agent Office running?")}
 }
-function lastSent(a){return (S.outbox||[]).find(o=>o.sessionId===a.id)}
-// A question counts as handled once you answer it (or press "Hide this"), until the agent says something new.
+// A question counts as handled once you answer it (or press "Not now"), until the agent says something new.
 // "shell" = the agent is waiting for its own background job, so it is working, not free.
 let seen={};try{seen=JSON.parse(localStorage.getItem("ao-seen")||"{}")}catch(e){}
-const sigOf=a=>hash(a.full||a.said||"");
+const lastSent=a=>(S.outbox||[]).find(o=>o.sessionId===a.id),sigOf=a=>hash(a.full||a.said||"");
 function markSeen(a){seen[a.id]={sig:sigOf(a),at:Date.now()/1000};try{localStorage.setItem("ao-seen",JSON.stringify(seen))}catch(e){}settle(S.agents)}
-function settle(agents){agents.forEach(a=>{const k=seen[a.id],o=lastSent(a);
-  const failed=k&&o&&o.status==="failed"&&(o.doneAt||o.created)>=k.at-5;
-  if(k&&k.sig===sigOf(a)&&!failed&&a.ask&&!a.ask.dialog)a.ask={...a.ask,questions:[]};
-  if(k&&k.sig===sigOf(a)&&!failed)a.stopped=null;
-  if(a.status==="shell"&&!a.stopped&&!(a.ask&&a.ask.questions.length)){a.status="busy";a.activity="Running a job in the background"}})}
-let pressing=false;
-document.addEventListener("pointerdown",()=>pressing=true);
-["pointerup","pointercancel"].forEach(e=>document.addEventListener(e,()=>setTimeout(()=>pressing=false,50)));
-function sentLine(a){const o=lastSent(a);if(!o)return"";const cls=o.status==="sent"?"ok":o.status==="failed"?"failed":"";
-  const st={queued:"waiting to send",sending:"sending now",sent:"delivered",failed:"not delivered. "+(o.note||"")}[o.status]||o.status;
-  return `<div class="sent ${cls}">Your last message, ${ago(o.created)}: “${esc(o.text.slice(0,90))}${o.text.length>90?"…":""}” (${esc(st)})</div>`}
-function wire(el,a){
-  el.querySelectorAll("textarea[data-draft]").forEach(t=>{t.oninput=()=>drafts[a.id]=t.value;
-    t.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();send(a,t.value,"own answer")}}});
-  el.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
-    if(k==="hide"){markSeen(a);render()}
-    else if(k==="custom")send(a,el.querySelector("textarea").value,"own answer");
-    else send(a,TEMPL[k],b.textContent)});
-  el.querySelectorAll("select[data-act]").forEach(sl=>sl.onchange=()=>{if(!sl.value)return;
-    if(sl.dataset.act==="task"){const t=S.tasks.find(t=>t.id===sl.value);send(a,TEMPL.task(t.text),"to-do")}
-    else{const b=S.agents.find(x=>x.id===sl.value);if(b)send(a,TEMPL.help(b),"help "+b.name)}});
-}
-let asksSig="";
-function renderAsks(force){
-  const el=document.getElementById("asks"),list=S.agents.filter(a=>groupOf(a)==="wait").sort((x,y)=>waitMin(x)-waitMin(y));
-  const sig=JSON.stringify(list.map(a=>[a.id,a.nick,sigOf(a),a.stopped,(lastSent(a)||{}).status,fmtWait(waitMin(a))]));
-  if(!force&&(sig===asksSig||pressing||typingIn(el)))return; // a redraw between press and release would lose the click
-  asksSig=sig;
-  const card=a=>{const q=a.ask||{questions:[]},stop=a.stopped,c=stop?"var(--blocked)":"var(--wait)";
-    const body=stop?`<div class="q">${esc(stop)}</div><div class="acts"><button class="primary" data-act="retry">Try again</button><button data-act="status">Ask for status</button><button data-act="hide">Hide this</button></div>`
-      :`<ul class="q">${q.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${q.rec?`<div class="rec"><b>Its recommendation:</b> ${esc(q.rec)}</div>`:q.dialog?"":`<div class="norec">It didn't give a recommendation.</div>`}${q.dialog?"":`<div class="acts">${q.rec?`<button class="primary" data-act="rec">Go with recommendation</button>`:`<button class="primary" data-act="askrec">Ask for a recommendation</button>`}<button data-act="yes">Yes, go ahead</button><button data-act="no">No</button><button data-act="hide">Hide this</button></div>`}`;
-    return `<div class="card" style="--c:${c}" data-id="${a.id}"><h4 data-pick="${a.id}">${esc(label(a))}</h4><div class="sub">${esc(a.title&&a.title!==label(a)?a.title+", ":"")}${stop?"stopped":"waiting"} ${fmtWait(waitMin(a))}</div>${body}${q.dialog&&!stop?"":`<div class="send"><textarea data-draft="${a.id}" rows="1" placeholder="Type your own answer" aria-label="Your answer to ${esc(label(a))}">${esc(drafts[a.id]||"")}</textarea><button data-act="custom">Send</button></div>`}${sentLine(a)}</div>`};
-  el.innerHTML=list.length?`<h2>${list.length===1?"1 agent needs you":list.length+" agents need you"}</h2><div class="cards">${list.map(card).join("")}</div>`:`<p class="calm">Nothing needs you right now.</p>`;
-  document.getElementById("live").textContent=list.length?`${list.length} waiting for you: ${list.map(label).join(", ")}`:"Nothing needs you";
-  el.querySelectorAll("[data-pick]").forEach(h=>h.onclick=()=>select(h.dataset.pick));
-  el.querySelectorAll(".card").forEach(cd=>{const a=S.agents.find(x=>x.id===cd.dataset.id);if(a)wire(cd,a)});
-}
+function settle(agents){agents.forEach(a=>{const k=seen[a.id],o=lastSent(a),failed=k&&o&&o.status==="failed"&&(o.doneAt||o.created)>=k.at-5;
+  if(k&&k.sig===sigOf(a)&&!failed){if(a.ask&&!a.ask.dialog)a.ask={...a.ask,questions:[]};a.stopped=null}
+  if(a.status==="shell"&&!a.stopped&&!asking(a)){a.status="busy";a.activity="Running a job in the background"}})}
 
 // ---------------------------------------------------------------- notifications and the browser tab's title
 let wantNotify=false,known=null;try{wantNotify=localStorage.getItem("ao-notify")==="1"}catch(e){}
 const canNotify=()=>"Notification"in window&&Notification.permission==="granted";
-function notifyButton(){const b=document.getElementById("notify"),on=wantNotify&&canNotify();b.setAttribute("aria-pressed",on);b.textContent=on?"Notifications on":"Notify me";b.title="Show a desktop notification when an agent asks you something or stops"}
-document.getElementById("notify").onclick=async()=>{
+function notifyButton(){const b=$("notify"),on=wantNotify&&canNotify();b.setAttribute("aria-pressed",on);b.textContent=on?"Alerts on":"Notify me";b.title="Show a desktop notification when an agent asks you something or stops"}
+$("notify").onclick=async()=>{
   if(wantNotify&&canNotify())wantNotify=false;
   else{if(!("Notification"in window))return toast("This browser can't show notifications.");
     if(await Notification.requestPermission()!=="granted")return toast("Notifications are blocked. Allow them for localhost in your browser settings.");wantNotify=true;toast("You'll get a notification when an agent needs you")}
   try{localStorage.setItem("ao-notify",wantNotify?"1":"0")}catch(e){}notifyButton()};
 notifyButton();
 function announce(){
-  const list=S.agents.filter(a=>groupOf(a)==="wait"),keys=list.map(a=>a.id+sigOf(a));
-  document.title=(list.length?`(${list.length}) `:"")+"Agent Office";
+  const list=S.agents.filter(needs),keys=list.map(a=>a.id+sigOf(a)),say=list.length?`Waiting for you: ${list.map(label).join(", ")}`:"Nothing needs you";
+  document.title=(list.length?`(${list.length}) `:"")+"Agent Office";if($("live").textContent!==say)$("live").textContent=say;
   if(known&&wantNotify&&canNotify())list.forEach((a,i)=>{if(known.has(keys[i]))return;
-    const n=new Notification(a.stopped?`${label(a)} stopped`:`${label(a)} has a question`,{body:a.stopped||a.ask.questions[a.ask.questions.length-1],tag:a.id});
-    n.onclick=()=>{window.focus();select(a.id);window.scrollTo({top:0});n.close()}});
+    const n=new Notification(a.stopped?`${label(a)} stopped`:`${label(a)} has a question`,{body:a.stopped||a.ask.questions[a.ask.questions.length-1],tag:a.id});n.onclick=()=>{window.focus();openChat(a.id);n.close()}});
   known=new Set(keys);
 }
 
-// ---------------------------------------------------------------- today: the office building from outside, one row of windows per agent
+// ---------------------------------------------------------------- today: one row of windows per agent
 let daySig="";
 const clockOf=i=>String(i>>1).padStart(2,"0")+(i%2?":30":":00");
 function renderDay(){
@@ -517,14 +488,11 @@ function renderDay(){
   </div></div>
   <p class="key"><span>One window is half an hour.</span><span><i></i>Quiet</span><span><i class="l1"></i>Some work</span><span><i class="l3"></i>A lot of work</span><span>Helpers are included.</span></p>`;
   el.firstElementChild.scrollLeft=x;
-  el.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{select(b.dataset.pick);document.querySelector("main").scrollIntoView({behavior:still?"auto":"smooth",block:"nearest"})});
+  el.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{openChat(b.dataset.pick)});
 }
-
-// ---------------------------------------------------------------- board
-let tab="day", logFilter="all", lastDeleted=null;
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
-  document.getElementById("board").hidden=tab!=="board";document.getElementById("day").hidden=tab!=="day";document.getElementById("log").hidden=tab!=="log";});
-
+// ---------------------------------------------------------------- board and log
+let logFilter="all",lastDeleted=null;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));["office","day","board","log"].forEach(t=>$(t).hidden=t!==tab);stage.scrollTop=0;render()});
 function renderBoard(){
   const working=[],waiting=[],free=[],done=[];
   S.agents.filter(inSpot).forEach(a=>{
@@ -541,16 +509,15 @@ function renderBoard(){
     <form class="add" id="addForm"><input id="addText" placeholder="Add a to-do" aria-label="New to-do"><button>Add</button></form>
     ${todos.length?todos.map(t=>`<div class="todo ${t.done?"done":""}"><input type="checkbox" id="t${t.id}" ${t.done?"checked":""} data-toggle="${t.id}"><label for="t${t.id}">${esc(t.text)}</label><button data-del="${t.id}" aria-label="Delete to-do">✕</button></div>`).join(""):'<div class="empty">Nothing here. Add what you need to check on.</div>'}</div>`;
   const ae=document.activeElement&&document.activeElement.id==="addText",val=ae?document.getElementById("addText").value:"";
-  document.getElementById("board").innerHTML=`<div class="cols">${col("Working now","var(--busy)",working,"Nobody is working right now.")}${col("Waiting for you","var(--wait)",waiting,"No one is waiting on you.")}${col("Free","#7fd7e8",free,"Nobody is free.")}${col("Done today","var(--sleep)",done,"Nothing finished yet today.")}${todoCol}</div>`;
+  document.getElementById("board").innerHTML=`<div class="cols">${col("Working now","var(--busy)",working,"Nobody is working right now.")}${col("Waiting for you","var(--wait)",waiting,"No one is waiting on you.")}${col("Free","var(--free)",free,"Nobody is free.")}${col("Done today","var(--sleep)",done,"Nothing finished yet today.")}${todoCol}</div>`;
   if(ae){const i=document.getElementById("addText");i.value=val;i.focus()}
-  document.querySelectorAll(".item.click").forEach(el=>el.onclick=()=>select(el.dataset.id));
+  document.querySelectorAll(".item.click").forEach(el=>el.onclick=()=>openChat(el.dataset.id));
   document.getElementById("addForm").onsubmit=e=>{e.preventDefault();const v=document.getElementById("addText").value.trim();if(v){document.getElementById("addText").value="";taskOp({op:"add",text:v})}};
   document.querySelectorAll("[data-toggle]").forEach(el=>el.onchange=()=>taskOp({op:"toggle",id:el.dataset.toggle}));
-  document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{lastDeleted=S.tasks.find(t=>t.id===el.dataset.del);taskOp({op:"delete",id:el.dataset.del});toast("To-do deleted")});
+  document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{lastDeleted=S.tasks.find(t=>t.id===el.dataset.del);taskOp({op:"delete",id:el.dataset.del});toast("To-do deleted",true)});
 }
 async function taskOp(body){const r=await fetch("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});S.tasks=await r.json();renderBoard()}
-function toast(t){const el=document.getElementById("toast");document.getElementById("toastText").textContent=t;el.style.display="flex";clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display="none",5000)}
-document.getElementById("undo").onclick=()=>{if(lastDeleted)taskOp({op:"restore",task:lastDeleted});lastDeleted=null;document.getElementById("toast").style.display="none"};
+document.getElementById("undo").onclick=()=>{if(lastDeleted)taskOp({op:"restore",task:lastDeleted});lastDeleted=null;$("toast").style.display="none"};
 
 const LOGC={live:["Live","var(--live)"],owner:["Owner","var(--owner)"],done:["Done","var(--sleep)"],next:["Next","var(--next)"],blocked:["Blocked","var(--blocked)"],note:["Note","var(--dim)"]};
 function renderLog(){
@@ -559,36 +526,33 @@ function renderLog(){
   const counts={};S.log.forEach(l=>counts[l.status]=(counts[l.status]||0)+1);
   const chips=["all",...Object.keys(LOGC).filter(k=>counts[k])].map(k=>`<button aria-pressed="${logFilter===k}" data-f="${k}">${k==="all"?"All":LOGC[k][0]} ${k==="all"?S.log.length:counts[k]}</button>`).join("");
   const items=S.log.filter(l=>logFilter==="all"||l.status===logFilter);
-  el.innerHTML=`<div class="chips">${chips}</div><div class="col" style="--c:var(--lamp)">${items.map(l=>`<div class="item"><div class="m">${esc(l.date)}</div><div><span class="pill" style="background:${LOGC[l.status][1]}">${LOGC[l.status][0]}</span></div><div><div class="t">${esc(l.title)}</div><div class="m">${esc(l.detail)}${l.sessions.length?" · "+esc(l.sessions.join(", ")):""}</div></div></div>`).join("")}</div>`;
+  el.innerHTML=`<div class="chips">${chips}</div><div class="col" style="--c:var(--lamp)">${items.map(l=>`<div class="item"><div class="m">${esc(l.date)}</div><div><span class="pill" style="background:${LOGC[l.status][1]}">${LOGC[l.status][0]}</span></div><div><div class="t">${esc(l.title)}</div><div class="m">${esc(l.detail)}${l.sessions.length?", "+esc(l.sessions.join(", ")):""}</div></div></div>`).join("")}</div>`;
   el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{logFilter=b.dataset.f;renderLog()});
 }
-
 function renderStats(){
-  const el=document.getElementById("stats");if(pressing)return;
-  if(!online){el.innerHTML=`<span class="offline">Can't reach the monitor. Start it with ./start.sh</span>`;return}
-  const n=g=>S.agents.filter(a=>groupOf(a)===g).length,b=(g,c,t)=>`<button data-spot="${g}" aria-pressed="${spot===g}" title="Show only these"><i class="dot" style="background:${c}"></i><b>${n(g)}</b> ${t}</button>`;
+  const el=$("stats");if(pressing)return;
+  if(!online){el.innerHTML='<span class="offline">Agent Office isn\'t running. Run the start script again.</span>';return}
+  const b=(g,c,t)=>`<button data-spot="${g}" aria-pressed="${spot===g}" title="Show only these"><i class="dot" style="background:${c}"></i><b>${S.agents.filter(a=>groupOf(a)===g).length}</b> ${t}</button>`;
   const f=el.contains(document.activeElement)&&document.activeElement.dataset.spot;
-  el.innerHTML=b("busy","var(--busy)","working")+b("wait","var(--wait)","need you")+b("free","#7fd7e8","free")+`<span style="padding:4px 10px"><b>${fmtTok(S.agents.reduce((n,a)=>n+(a.tokens?a.tokens.today:0)+(a.helperTokens?a.helperTokens.today:0),0))}</b> tokens today</span>`;
-  el.querySelectorAll("button").forEach(x=>x.onclick=()=>{spot=spot===x.dataset.spot?null:x.dataset.spot;render()});
+  el.innerHTML=b("busy","var(--busy)","working")+b("wait","var(--red)","need you")+b("free","var(--free)","free")+`<span class="tok"><b>${fmtTok(S.agents.reduce((n,a)=>n+(a.tokens?a.tokens.today:0)+(a.helperTokens?a.helperTokens.today:0),0))}</b> tokens today</span>`;
+  el.querySelectorAll("button").forEach(x=>x.onclick=()=>{spot=spot===x.dataset.spot?null:x.dataset.spot;if(open)closeChat();render()});
   if(f)el.querySelector(`[data-spot="${f}"]`).focus();
 }
-const findBox=document.getElementById("find");
-findBox.oninput=()=>{find=findBox.value.trim().toLowerCase();const hit=find&&S.agents.filter(matches);if(hit&&hit.length===1)select(hit[0].id);render()};
-findBox.onkeydown=e=>{if(e.key==="Enter"){const a=S.agents.find(inSpot);if(a)select(a.id)}if(e.key==="Escape"){findBox.value="";findBox.oninput()}};
-document.addEventListener("keydown",e=>{if(e.key==="/"&&!typingIn(document.body)){e.preventDefault();findBox.focus()}});
-function render(){document.getElementById("agentNames").innerHTML=S.agents.map(a=>`<option value="${esc(label(a))}">`).join("");
-  renderStats();renderAsks();renderPanel();renderDay();renderBoard();renderLog();draw()}
+$("find").oninput=()=>{find=$("find").value.trim().toLowerCase();render()};
+$("find").onkeydown=e=>{if(e.key==="Enter")$("rows").querySelector(".row")?.click();if(e.key==="Escape"){$("find").value="";$("find").oninput()}};
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();if(open)closeChat();$("find").focus()}});
+function render(){renderStats();if(open)renderThread();else renderList();if(tab==="day")renderDay();if(tab==="board"&&!pressing)renderBoard();if(tab==="log"&&!pressing)renderLog();draw()}
 
 // ---------------------------------------------------------------- loop
 async function poll(){
-  try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
-    S=d;settle(S.agents);online=true;if(!selected&&S.agents.length)selected=(S.agents.find(a=>a.status==="busy")||S.agents[0]).id;
-    loadSprites();render();announce();}
-  catch(e){online=false;renderStats()}
+  try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;S=await r.json();settle(S.agents);online=loaded=true}
+  catch(e){online=false;renderStats();return}
+  loadSprites();render();announce();if(open)loadChat();
 }
+{const c=$("logo");c.width=ptw("AGENT OFFICE");c.height=5;ctx=c.getContext("2d");ptext(0,0,"AGENT OFFICE","#ffd28a")}
 let beat=0;setInterval(()=>{if(!document.hidden||++beat%5===0)poll()},3000);poll(); // slower in the background, for notifications
-setInterval(()=>{if(document.hidden)return;if(!still)tick++;draw();document.getElementById("clock").textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})},120);
-window.addEventListener("resize",draw);
+setInterval(()=>{if(document.hidden)return;if(!still)tick++;draw()},110);
+new ResizeObserver(draw).observe(stage);
 </script>
 </body>
 </html>
