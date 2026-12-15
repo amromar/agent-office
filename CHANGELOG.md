@@ -5,6 +5,12 @@ To update, see [Update](README.md#update) in the README.
 ## Unreleased
 
 - When an agent asks to push, publish, deploy, merge, delete or similar, the page now tells you to type your yes in its terminal tab and hides the buttons that say yes. Claude Code doesn't count a message from this page as your approval for such steps.
+- **Keyboard:** Board cards open with the keyboard, the focus stays where it was when the page refreshes, Escape closes a chat from anywhere in it, and after an answer you can type straight away.
+- **Profile:** what you typed in the form is no longer lost when the page refreshes.
+- **Screen readers:** messages such as "Profile saved" and "Agent Office isn't running" are read out.
+- **Easier to see:** stronger contrast on the red badges and around the input fields.
+- **Small windows:** the working / need you / free filters stay, as numbers.
+- **Arabic:** messages in Arabic now run from right to left.
 
 ## 1.2.1 (15 December 2026)
 

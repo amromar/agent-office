@@ -8,7 +8,7 @@
 :root{
   color-scheme:dark;
   --night:#171427;--deep:#100d1c;--wall:#3a3152;--card:#241f3a;--raise:#312a4c;--line:#413860;--ink:#f6ecdc;--dim:#b0a4c8;
-  --lamp:#ffc46b;--wood:#6b3f2a;--busy:#7ee0a1;--wait:#ffd45c;--free:#7fd7e8;--sleep:#8aa0d8;--red:#f0483e;
+  --lamp:#ffc46b;--wood:#6b3f2a;--busy:#7ee0a1;--wait:#ffd45c;--free:#7fd7e8;--sleep:#8aa0d8;--red:#d33a2f;
   --live:#7ee0a1;--owner:#e9a3ff;--next:#ffd45c;--blocked:#ff8a80;
 }
 *{box-sizing:border-box}
@@ -25,7 +25,7 @@ h1{margin:0;line-height:0}
 nav{display:flex;gap:2px;align-self:stretch}
 nav button{background:none;border:0;padding:4px 13px 0;color:var(--dim);border-bottom:4px solid transparent;margin-bottom:-4px}
 nav button:hover{color:var(--ink)}
-nav button[aria-selected=true]{color:var(--ink);border-color:var(--lamp)}
+nav button[aria-current]{color:var(--ink);border-color:var(--lamp)}
 .stats{margin-left:auto;display:flex;gap:2px;color:var(--dim);white-space:nowrap;font-size:14px}
 .stats button,.stats>span{background:none;border:0;border-radius:6px;padding:5px 9px;color:var(--dim)}
 .stats button:hover{background:var(--card)}
@@ -49,11 +49,11 @@ canvas#c{display:block;position:relative;cursor:pointer}
 #chat>div{display:flex;flex-direction:column;min-height:0;flex:1}
 .top{display:flex;gap:8px;align-items:center;padding:12px 14px}
 .top input{flex:1;min-width:0}
-input,textarea,select{background:var(--deep);border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+input,textarea,select{background:var(--deep);border:1px solid var(--dim);border-radius:9px;padding:8px 11px}
 ::placeholder{color:#9d91b6;opacity:1}
 .ghost{background:none;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:14px}
 .ghost:hover{border-color:var(--lamp)}
-.ghost[aria-pressed=true]{color:var(--busy);border-color:var(--busy)}
+.ghost.on{color:var(--busy);border-color:var(--busy)}
 #rows{overflow:auto;flex:1;padding:4px 6px 10px}
 .row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:9px 10px;align-items:center}
 .row:hover{background:var(--raise)}
@@ -103,7 +103,7 @@ input,textarea,select{background:var(--deep);border:1px solid var(--line);border
 #act .q{margin:0 0 8px;max-height:210px;overflow:auto}
 #act .rec{margin:0 0 9px;padding-top:7px;border-top:1px solid #7a4460;font-size:14px;max-height:90px;overflow:auto}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
-.acts button,.acts select{background:var(--deep);border:1px solid var(--line);border-radius:17px;padding:5px 13px;font-size:14px;max-width:100%}
+.acts button,.acts select{background:var(--deep);border:1px solid var(--dim);border-radius:17px;padding:5px 13px;font-size:14px;max-width:100%}
 .acts button:hover,.acts select:hover{border-color:var(--lamp)}
 .pick{display:flex;width:100%;gap:6px}.pick select{flex:1;min-width:0}.pick button{flex:none}.acts button:disabled{opacity:.55;cursor:default;border-color:var(--line)}
 .acts .go{background:var(--busy);border-color:var(--busy);color:#12261a;font-weight:600}
@@ -136,11 +136,11 @@ input,textarea,select{background:var(--deep);border:1px solid var(--line);border
 .item:first-of-type{border-top:0}
 .item .t{font-weight:600}
 .item .m{color:var(--dim);font-size:13px}
-.item.click{cursor:pointer}
-.item.click:hover .t{color:var(--lamp)}
+.item button{display:block;width:100%;padding:0;background:none;border:0;text-align:left;font-weight:600}
+.item button:hover{color:var(--lamp)}
 .empty{color:var(--dim);font-size:13px}
 form.add{display:flex;gap:6px;margin-bottom:8px}
-form.add input{flex:1;min-width:0;background:#120f1e;border:2px solid var(--line);color:var(--ink);padding:6px 8px;font:inherit}
+form.add input{flex:1;min-width:0;background:#120f1e;border:1px solid var(--dim);color:var(--ink);padding:6px 8px;font:inherit}
 form.add button,.todo button{border-radius:9px;background:var(--ink);border:0;color:var(--night);font:inherit;padding:4px 10px;cursor:pointer}
 .todo{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
 .todo label{flex:1;cursor:pointer}
@@ -156,18 +156,19 @@ form.add button,.todo button{border-radius:9px;background:var(--ink);border:0;co
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--night);padding:9px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:5}
 .toast button{background:var(--night);color:var(--ink);border:0;border-radius:6px;padding:3px 10px}
 @media (max-width:1240px){.stats .tok{display:none}}
-@media (max-width:1050px){body{grid-template-columns:minmax(0,1fr) 340px}.stats{display:none}}
-@media (max-width:760px){body{grid-template:56px minmax(0,38dvh) minmax(0,1fr)/minmax(0,1fr)}header{gap:10px;padding:0 10px}#logo{height:13px}nav{overflow:auto}nav button{padding:4px 8px 0}#chat{border-left:0;border-top:4px solid var(--wood)}.page{padding:14px}}
+@media (max-width:1050px){body{grid-template-columns:minmax(0,1fr) 340px}.stats button{padding:5px 7px}.stats button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:760px){body{grid-template:56px minmax(0,38dvh) minmax(0,1fr)/minmax(0,1fr)}header{gap:10px;padding:0 10px}#logo{height:13px}nav{overflow:auto}nav button{padding:4px 8px 0}#chat{border-left:0;border-top:4px solid var(--wood)}.page{padding:14px}.stats{gap:0}.stats button{padding:5px 4px}.stats .dot{margin-right:3px}#act{max-height:45%;overflow:auto;flex:none}}
+@media (max-width:480px){#logo{display:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1><canvas id="logo" role="img" aria-label="Agent Office"></canvas></h1>
-  <nav role="tablist" aria-label="Views">
-    <button role="tab" aria-selected="true" data-tab="office">Office</button>
-    <button role="tab" aria-selected="false" data-tab="day">Today</button>
-    <button role="tab" aria-selected="false" data-tab="board">Board</button>
-    <button role="tab" aria-selected="false" data-tab="log">Log</button>
+  <h1><span class="sr">Agent Office</span><canvas id="logo" aria-hidden="true"></canvas></h1>
+  <nav aria-label="Views">
+    <button aria-current="page" data-tab="office">Office</button>
+    <button data-tab="day">Today</button>
+    <button data-tab="board">Board</button>
+    <button data-tab="log">Log</button>
   </nav>
   <div class="stats" id="stats"></div>
 </header>
@@ -179,18 +180,19 @@ form.add button,.todo button{border-radius:9px;background:var(--ink);border:0;co
 </main>
 <aside id="chat" aria-label="Chats">
   <div id="list">
-    <div class="top"><input id="find" type="search" placeholder="Find an agent" aria-label="Find an agent"><button class="ghost" id="notify" aria-pressed="false">Notify me</button></div>
+    <div class="top"><input id="find" type="search" placeholder="Find an agent" aria-label="Find an agent"><button class="ghost" id="notify">Notify me</button></div>
     <div id="rows"></div>
   </div>
   <div id="thread" hidden>
     <div class="who2" id="head"></div>
     <div id="more" hidden></div>
-    <div id="msgs" role="log" aria-label="Conversation" tabindex="0"></div>
+    <div id="msgs" role="region" aria-label="Conversation" tabindex="0"></div>
     <div id="act"></div>
-    <form id="say"><textarea id="draft" rows="1"></textarea><button>Send</button></form>
+    <form id="say"><textarea id="draft" rows="1" dir="auto"></textarea><button>Send</button></form>
   </div>
 </aside>
 <div id="live" class="sr" role="status" aria-atomic="true"></div>
+<div id="news" class="sr" role="status" aria-atomic="true"></div>
 <div class="toast" id="toast"><span id="toastText"></span><button id="undo" hidden>Undo</button></div>
 
 <script>
@@ -210,6 +212,11 @@ const ago=t=>{if(!t)return"–";const s=S.now-t;if(s<60)return"just now";if(s<36
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 const fmtTok=n=>!n?"0":n>=1e9?(n/1e9).toFixed(1)+"B":n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?Math.round(n/1e3)+"k":String(n);
 const label=a=>a.alias||a.nick||a.name;
+// Redraw part of the page without taking the keyboard focus away from what is in it.
+function keep(el,redraw){
+  const f=el.contains(document.activeElement)&&document.activeElement,d=f&&Object.entries(f.dataset)[0],k=f&&(f.id?"#"+CSS.escape(f.id):d&&`[data-${d[0]}="${CSS.escape(d[1])}"]`);
+  redraw();if(k&&!el.contains(document.activeElement))el.querySelector(k)?.focus({preventScroll:true})}
+const tell=t=>{if($("news").textContent!==t)$("news").textContent=t}; // read out by screen readers
 const work=a=>a.nick||a.title||a.name;
 const asking=a=>!!(a.ask&&a.ask.questions.length);
 const needs=a=>a.status==="busy"?0:a.stopped?1:asking(a)?a.ask.questions.length:0;
@@ -224,7 +231,8 @@ let pressing=false; // a redraw between press and release would lose the click
 document.addEventListener("pointerdown",()=>pressing=true);
 ["pointerup","pointercancel"].forEach(e=>document.addEventListener(e,()=>setTimeout(()=>pressing=false,50)));
 const post=(url,body)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});
-function toast(t,undo){$("toastText").textContent=t;$("undo").hidden=!undo;$("toast").style.display="flex";clearTimeout(toast.h);toast.h=setTimeout(()=>$("toast").style.display="none",5000)}
+function toast(t,undo){$("toastText").textContent=t;$("undo").hidden=!undo;$("toast").style.display="flex";tell(t+(undo?". Undo is available.":""));clearTimeout(toast.h);
+  const hide=()=>{if($("toast").contains(document.activeElement))toast.h=setTimeout(hide,2000);else $("toast").style.display="none"};toast.h=setTimeout(hide,5000)}
 
 // ---------------------------------------------------------------- pictures: a few at a time, and try again when one fails
 const SPR={img:{},box:{},want:[],busy:0,tries:{},missing:false};
@@ -381,7 +389,7 @@ function renderList(){
   if(sig===listSig||pressing)return;listSig=sig;
   const f=document.activeElement?.dataset?.open,y=$("rows").scrollTop;
   $("rows").innerHTML=list.map(a=>{const n=needs(a);return `<button class="row${n?" need":""}" data-open="${a.id}"><span class="av" style="--c:${statusOf(a)[1]}"><img alt=""><i></i></span>
-    <span style="min-width:0"><span class="who"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span></span><span class="last" style="display:block">${esc(last(a))}</span></span>
+    <span style="min-width:0"><span class="who"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span></span><span class="last" dir="auto" style="display:block;text-align:left">${esc(last(a))}</span></span>
     <span class="side"><span>${a.lastWrite?(S.now-a.lastWrite<79200?clock(a.lastWrite*1000):ago(a.lastWrite).replace(" ago","")):""}</span>${n?`<span class="count">${n}<span class="sr"> need your answer</span></span>`:`<span class="sr">${statusOf(a)[0]}</span>`}</span></button>`}).join("")
     ||`<p class="empty">${!loaded?"Opening the office…":S.agents.length?"No agent matches.":"Your agents show up here as soon as one is running."}</p>`;
   $("rows").scrollTop=y;
@@ -390,15 +398,16 @@ function renderList(){
 }
 
 // ---------------------------------------------------------------- one conversation
-const drafts={};let chat=[],chatSig="",headSig="",actSig="",actFor=null,moreOpen=false;
+const drafts={};let chat=[],chatSig="",headSig="",actSig="",actFor=null,moreOpen=false,moreFor=null;
 function openChat(id){
   if(open)drafts[open]=$("draft").value;
-  open=id;chat=[];chatSig=headSig=actSig="";moreOpen=false;const a=agent(id);if(!a)return closeChat();
+  open=id;chat=[];chatSig=headSig=actSig="";moreOpen=false;moreFor=null;const a=agent(id);if(!a)return closeChat();
   $("list").hidden=true;$("thread").hidden=false;$("msgs").innerHTML="";$("draft").value=drafts[id]||"";$("draft").placeholder="Message "+label(a);$("draft").setAttribute("aria-label","Message "+label(a));
-  renderThread();loadChat(true);draw();if(matchMedia("(hover:hover)").matches)$("draft").focus();
+  renderThread();loadChat(true);draw();toDraft();
   const b=boxes.find(b=>b.id===id);if(b&&tab==="office")stage.scrollTo({top:b.y-30,behavior:still?"auto":"smooth"});
 }
-function closeChat(){const id=open;if(open)drafts[open]=$("draft").value;open=null;$("thread").hidden=true;$("list").hidden=false;listSig="";renderList();draw();$("rows").querySelector(`[data-open="${id}"]`)?.focus()}
+const toDraft=()=>{if(matchMedia("(hover:hover)").matches)$("draft").focus()}; // on a phone this would open the keyboard
+function closeChat(){const id=open,inside=$("thread").contains(document.activeElement)||document.activeElement===document.body;if(open)drafts[open]=$("draft").value;open=null;$("thread").hidden=true;$("list").hidden=false;listSig="";renderList();draw();if(inside)($("rows").querySelector(`[data-open="${id}"]`)||$("find")).focus()}
 async function loadChat(first){
   const id=open;if(!id)return;
   try{const r=await fetch("/api/chat?id="+encodeURIComponent(id));if(!r.ok)throw 0;const d=await r.json();if(open!==id)return;chat=d.messages;renderMsgs(first)}
@@ -407,7 +416,7 @@ async function loadChat(first){
 const inline=s=>esc(s).replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
 function rich(t){ // just enough Markdown, always escaped first
   return t.split(/```[^\n]*\n?/).map((part,i)=>{if(i%2)return`<pre>${esc(part.trimEnd())}</pre>`;
-    let out="",ul=[],p=[];const flush=()=>{if(p.length)out+=`<p>${p.map(inline).join("<br>")}</p>`;if(ul.length)out+=`<ul>${ul.map(x=>`<li>${inline(x)}</li>`).join("")}</ul>`;p=[];ul=[]};
+    let out="",ul=[],p=[];const flush=()=>{if(p.length)out+=`<p dir="auto">${p.map(inline).join("<br>")}</p>`;if(ul.length)out+=`<ul dir="auto">${ul.map(x=>`<li dir="auto">${inline(x)}</li>`).join("")}</ul>`;p=[];ul=[]};
     part.split("\n").forEach(l=>{const li=l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/),h=l.match(/^#{1,6}\s+(.*)/);
       if(!l.trim())flush();else if(li){if(p.length)flush();ul.push(li[1])}else{if(ul.length)flush();p.push(h?`**${h[1].replace(/\*\*/g,"")}**`:l)}});flush();return out}).join("")}
 function renderMsgs(jump){
@@ -429,35 +438,36 @@ function renderThread(){
   const a=agent(open);if(!a)return closeChat();
   const[st,col]=statusOf(a),hs=JSON.stringify([label(a),a.role,st,moreOpen,moreOpen&&Math.floor(S.now/60)]);
   if(hs!==headSig&&!pressing){headSig=hs;
-    $("head").innerHTML=`<button class="ghost" id="back" aria-label="Back to all chats">‹</button><span class="av" style="--c:${col}"><img alt=""><i></i></span><span class="txt"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span>, ${st.toLowerCase()}</span><button class="ghost" id="info" aria-expanded="${moreOpen}">Profile</button>`;
-    avatar($("head").querySelector(".av img"),a);$("back").onclick=closeChat;$("info").onclick=()=>{moreOpen=!moreOpen;headSig="";renderThread()};
-    const typing=$("more").contains(document.activeElement)&&document.activeElement.tagName==="INPUT";
-    $("more").hidden=!moreOpen;if(moreOpen&&!typing)profile(a)}
+    keep($("head"),()=>{$("head").innerHTML=`<button class="ghost" id="back" aria-label="Back to all chats">‹</button><span class="av" style="--c:${col}"><img alt=""><i></i></span><span class="txt"><b>${esc(label(a))}</b><span class="role">${esc(a.role)}</span>, ${st.toLowerCase()}</span><button class="ghost" id="info" aria-expanded="${moreOpen}">Profile</button>`});
+    avatar($("head").querySelector(".av img"),a);$("back").onclick=closeChat;$("info").onclick=()=>{moreOpen=!moreOpen;moreFor=null;headSig="";renderThread()};
+    $("more").hidden=!moreOpen;if(moreOpen)profile(a)}
   const n=needs(a),todos=(S.tasks||[]).filter(t=>!t.done),busy=S.agents.filter(b=>b.id!==a.id&&b.status==="busy"),q=a.ask||{questions:[]};
   const as=JSON.stringify([a.id,n,a.stopped,q,a.status==="busy",todos.map(t=>t.id),busy.map(b=>[b.id,label(b)])]);
   if(as===actSig||pressing||document.activeElement?.closest?.("#act select")||actFor===a.id&&!n&&[...$("act").querySelectorAll("select")].some(s=>s.value))return;actFor=a.id; // keep what you picked
  actSig=as;
   const extras=`<button data-act="status">Ask for status</button>${todos.length?`<span class="pick"><select data-do="task" aria-label="One of my to-dos"><option value="">Give a to-do</option>${todos.map(t=>`<option value="${t.id}">${esc(t.text.slice(0,60))}</option>`).join("")}</select><button disabled>Give it</button></span>`:""}${a.status!=="busy"&&!n&&busy.length?`<span class="pick"><select data-do="help" aria-label="Agent to help"><option value="">Help another agent</option>${busy.map(b=>`<option value="${b.id}">${esc(label(b))}, ${esc(b.role)}</option>`).join("")}</select><button disabled>Ask to help</button></span>`:""}`;
-  $("act").innerHTML=!n?`<div class="acts">${extras}</div>`:`<div class="need"><h3><span class="count">${n}</span>${a.stopped?"Stopped by an error":"Needs your answer"}</h3>
-    <div class="q">${a.stopped?esc(a.stopped):q.questions.map((x,i)=>`<div>${esc(x)}</div>${((q.options||[])[i]||[]).length?`<ol>${q.options[i].map(o=>`<li>${esc(o)}</li>`).join("")}</ol>`:""}`).join("")}</div>${q.dialog&&!a.stopped?`<div class="rec"><b>Answer this in its terminal tab</b> (${esc(a.nick||a.name)}). Messages you send here wait until you do.</div>`:""}${q.approve&&!a.stopped?`<div class="rec"><b>Type your yes in its terminal tab</b> (${esc(a.nick||a.name)}). This looks like a step it may only take on your word there. You can still say no or ask something here.</div>`:""}${q.rec&&!a.stopped?`<div class="rec"><b>It recommends:</b> ${esc(q.rec)}</div>`:""}
-    <div class="acts">${a.stopped?'<button class="go" data-act="retry">Try again</button>':q.dialog?"":(q.rec?(q.approve?"":'<button class="go" data-act="rec">Go with it</button>'):'<button class="go" data-act="askrec">Ask what it recommends</button>')+(q.approve?"":'<button data-act="yes">Yes</button>')+'<button data-act="no">No</button>'}${q.dialog&&!a.stopped?"":'<button data-act="hide">Not now</button>'}</div></div>`;
-  $("act").querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;if(k==="hide"){markSeen(a);render()}else send(a,TEMPL[k],b.textContent)});
+  keep($("act"),()=>{$("act").innerHTML=!n?`<div class="acts">${extras}</div>`:`<div class="need"><h3><span class="count">${n}</span>${a.stopped?"Stopped by an error":"Needs your answer"}</h3>
+    <div class="q">${a.stopped?esc(a.stopped):q.questions.map((x,i)=>`<div dir="auto">${esc(x)}</div>${((q.options||[])[i]||[]).length?`<ol>${q.options[i].map(o=>`<li dir="auto">${esc(o)}</li>`).join("")}</ol>`:""}`).join("")}</div>${q.dialog&&!a.stopped?`<div class="rec"><b>Answer this in its terminal tab</b> (${esc(a.nick||a.name)}). Messages you send here wait until you do.</div>`:""}${q.approve&&!a.stopped?`<div class="rec"><b>Type your yes in its terminal tab</b> (${esc(a.nick||a.name)}). This looks like a step it may only take on your word there. You can still say no or ask something here.</div>`:""}${q.rec&&!a.stopped?`<div class="rec"><b>It recommends:</b> ${esc(q.rec)}</div>`:""}
+    <div class="acts">${a.stopped?'<button class="go" data-act="retry">Try again</button>':q.dialog?"":(q.rec?(q.approve?"":'<button class="go" data-act="rec">Go with it</button>'):'<button class="go" data-act="askrec">Ask what it recommends</button>')+(q.approve?"":'<button data-act="yes">Yes</button>')+'<button data-act="no">No</button>'}${q.dialog&&!a.stopped?"":'<button data-act="hide">Not now</button>'}</div></div>`});
+  $("act").querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;if(k==="hide"){markSeen(a);render();toDraft()}else send(a,TEMPL[k],b.textContent)});
   $("act").querySelectorAll("[data-do]").forEach(s=>{const go=s.nextElementSibling;s.onchange=()=>{go.disabled=!s.value;go.classList.toggle("go",!!s.value)};
     go.onclick=()=>{const v=s.value;s.value="";s.onchange();actSig="";
       if(s.dataset.do==="task"){const t=S.tasks.find(t=>t.id===v);if(t)send(a,TEMPL.task(t.text),"to-do")}else{const b=agent(v);if(b)send(a,TEMPL.help(b),"help "+b.name);else toast("That agent isn't running any more.")}}});
 }
 function profile(a){
   const subs=a.subagents||[],run=subs.filter(s=>!s.finished),done=subs.filter(s=>s.finished);
-  $("more").innerHTML=`<form><label>Nickname<input name="alias" maxlength="24" value="${esc(label(a))}"></label><label>Job title<input name="role" maxlength="40" value="${a.roleSet?esc(a.role):""}" placeholder="${esc(a.role)} (from its work)"></label><label>Terminal tab name<input name="nick" maxlength="60" value="${esc(a.nick||"")}" placeholder="${esc(a.name)}"></label><button class="ghost">Save</button></form>
-  <dl><dt>Working on</dt><dd>${esc(a.title||"Nothing yet")}</dd><dt>Session and folder</dt><dd>${esc(a.name)}, ${esc(a.cwd)}</dd>
+  if(moreFor!==a.id){moreFor=a.id;$("more").innerHTML=`<form><label>Nickname<input name="alias" maxlength="24" value="${esc(label(a))}"></label><label>Job title<input name="role" maxlength="40" value="${a.roleSet?esc(a.role):""}" placeholder="${esc(a.role)} (from its work)"></label><label>Terminal tab name<input name="nick" maxlength="60" value="${esc(a.nick||"")}" placeholder="${esc(a.name)}"></label><button class="ghost">Save</button></form><dl></dl>`;profileForm(a)}
+  $("more").querySelector("dl").innerHTML=`<dt>Working on</dt><dd>${esc(a.title||"Nothing yet")}</dd><dt>Session and folder</dt><dd>${esc(a.name)}, ${esc(a.cwd)}</dd>
   <dt>Tokens, not counting cached reads</dt><dd>${a.tokens?`${fmtTok(a.tokens.today)} today, ${fmtTok(a.tokens.work)} in total`:"Counting…"}</dd>
   <dt>Started</dt><dd>${ago(a.startedAt)}</dd><dt>Helpers today</dt><dd>${run.length} working, ${done.length} finished<ul>${run.concat(done).slice(0,8).map(s=>`<li>${esc(s.desc)}${s.finished?"":" (working)"}</li>`).join("")}</ul></dd>
-  <dt>Open it in a terminal</dt><dd><code>claude --resume ${esc(a.id)}</code></dd></dl>`;
+  <dt>Open it in a terminal</dt><dd><code>claude --resume ${esc(a.id)}</code></dd>`;
+}
+function profileForm(a){
   $("more").querySelector("form").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),alias=f.get("alias").trim(),role=f.get("role").trim(),nick=f.get("nick").trim();
     try{const r=await post("/api/person",{sessionId:a.id,alias,role});if(!r.ok)throw 0;if(nick!==(a.nick||"")){const r2=await post("/api/name",{sessionId:a.id,name:nick});if(!r2.ok)throw 0}
-      document.activeElement.blur();moreOpen=false;headSig="";toast("Profile saved");await poll()}catch(x){toast("Couldn't save. Is Agent Office running?")}};
+      moreOpen=false;headSig="";toast("Profile saved");await poll();$("info")?.focus()}catch(x){toast("Couldn't save. Is Agent Office running?")}};
 }
-$("draft").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("say").requestSubmit()}if(e.key==="Escape")closeChat()});
+$("draft").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("say").requestSubmit()}});
 $("say").onsubmit=e=>{e.preventDefault();const a=agent(open);if(a)send(a,$("draft").value,"own answer")};
 
 // ---------------------------------------------------------------- answering
@@ -473,7 +483,7 @@ const TEMPL={
 async function send(a,text,how){
   if(!text.trim())return;
   try{const r=await post("/api/send",{sessionId:a.id,name:a.name,cwd:a.cwd,text,label:how});if(!r.ok)throw 0;
-    S.outbox=[await r.json(),...(S.outbox||[])];if(how==="own answer"){$("draft").value="";drafts[a.id]=""}markSeen(a);chatSig="";render();renderMsgs(true)}
+    S.outbox=[await r.json(),...(S.outbox||[])];if(how==="own answer"){$("draft").value="";drafts[a.id]=""}markSeen(a);chatSig="";render();renderMsgs(true);toDraft();tell("Message sent to "+label(a))}
   catch(e){toast("Couldn't send the message. Is Agent Office running?")}
 }
 // A question counts as handled once you answer it (or press "Not now"), until the agent says something new.
@@ -488,7 +498,7 @@ function settle(agents){agents.forEach(a=>{const k=seen[a.id],o=lastSent(a),fail
 // ---------------------------------------------------------------- notifications and the browser tab's title
 let wantNotify=false,known=null;try{wantNotify=localStorage.getItem("ao-notify")==="1"}catch(e){}
 const canNotify=()=>"Notification"in window&&Notification.permission==="granted";
-function notifyButton(){const b=$("notify"),on=wantNotify&&canNotify();b.setAttribute("aria-pressed",on);b.textContent=on?"Alerts on":"Notify me";b.title="Show a desktop notification when an agent asks you something or stops"}
+function notifyButton(){const b=$("notify"),on=wantNotify&&canNotify();b.classList.toggle("on",on);b.textContent=on?"Alerts on":"Notify me";b.title="Show a desktop notification when an agent asks you something or stops"}
 $("notify").onclick=async()=>{
   if(wantNotify&&canNotify())wantNotify=false;
   else{if(!("Notification"in window))return toast("This browser can't show notifications.");
@@ -525,8 +535,8 @@ function renderDay(){
   el.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{openChat(b.dataset.pick)});
 }
 // ---------------------------------------------------------------- board and log
-let logFilter="all",lastDeleted=null;
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));["office","day","board","log"].forEach(t=>$(t).hidden=t!==tab);stage.scrollTop=0;render()});
+let logFilter="all",lastDeleted=null,boardHtml="",logHtml="",statsHtml="";
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll("nav button").forEach(x=>x===b?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));["office","day","board","log"].forEach(t=>$(t).hidden=t!==tab);stage.scrollTop=0;render()});
 function renderBoard(){
   const working=[],waiting=[],free=[],done=[];
   S.agents.filter(inSpot).forEach(a=>{
@@ -537,21 +547,21 @@ function renderBoard(){
   S.ended.forEach(e=>done.push({t:e.title,m:`Session closed, ${ago(e.mtime)}`,at:e.mtime}));
   done.sort((a,b)=>b.at-a.at);
   [waiting,free].forEach(L=>L.sort((x,y)=>{const ax=S.agents.find(a=>a.id===x.id),ay=S.agents.find(a=>a.id===y.id);return (ay.lastWrite||0)-(ax.lastWrite||0)}));
-  const col=(title,c,items,empty)=>`<div class="col" style="--c:${c}"><h3>${title}<span>${items.length}</span></h3>${items.length?items.slice(0,25).map(i=>`<div class="item ${i.id?"click":""}" ${i.id?`data-id="${i.id}"`:""}><div class="t">${esc(i.t)}</div><div class="m">${esc(i.m)}</div></div>`).join(""):`<div class="empty">${empty}</div>`}</div>`;
+  const col=(title,c,items,empty)=>`<div class="col" style="--c:${c}"><h3>${title}<span>${items.length}</span></h3>${items.length?items.slice(0,25).map(i=>`<div class="item">${i.id?`<button data-card="${esc(i.id+"|"+i.t)}" data-id="${i.id}" dir="auto">${esc(i.t)}</button>`:`<div class="t" dir="auto">${esc(i.t)}</div>`}<div class="m">${esc(i.m)}</div></div>`).join(""):`<div class="empty">${empty}</div>`}</div>`;
   const todos=S.tasks||[];
   const todoCol=`<div class="col" style="--c:var(--owner)"><h3>My to-dos<span>${todos.filter(t=>!t.done).length}</span></h3>
     <form class="add" id="addForm"><input id="addText" placeholder="Add a to-do" aria-label="New to-do"><button>Add</button></form>
-    ${todos.length?todos.map(t=>`<div class="todo ${t.done?"done":""}"><input type="checkbox" id="t${t.id}" ${t.done?"checked":""} data-toggle="${t.id}"><label for="t${t.id}">${esc(t.text)}</label><button data-del="${t.id}" aria-label="Delete to-do">✕</button></div>`).join(""):'<div class="empty">Nothing here. Add what you need to check on.</div>'}</div>`;
-  const ae=document.activeElement&&document.activeElement.id==="addText",val=ae?document.getElementById("addText").value:"";
-  document.getElementById("board").innerHTML=`<div class="cols">${col("Working now","var(--busy)",working,"Nobody is working right now.")}${col("Waiting for you","var(--wait)",waiting,"No one is waiting on you.")}${col("Free","var(--free)",free,"Nobody is free.")}${col("Done today","var(--sleep)",done,"Nothing finished yet today.")}${todoCol}</div>`;
-  if(ae){const i=document.getElementById("addText");i.value=val;i.focus()}
-  document.querySelectorAll(".item.click").forEach(el=>el.onclick=()=>openChat(el.dataset.id));
+    ${todos.length?todos.map(t=>`<div class="todo ${t.done?"done":""}"><input type="checkbox" id="t${t.id}" ${t.done?"checked":""} data-toggle="${t.id}"><label for="t${t.id}">${esc(t.text)}</label><button data-del="${t.id}" aria-label="Delete to-do: ${esc(t.text)}">✕</button></div>`).join(""):'<div class="empty">Nothing here. Add what you need to check on.</div>'}</div>`;
+  const val=$("addText")?.value||"",html=`<div class="cols">${col("Working now","var(--busy)",working,"Nobody is working right now.")}${col("Waiting for you","var(--wait)",waiting,"No one is waiting on you.")}${col("Free","var(--free)",free,"Nobody is free.")}${col("Done today","var(--sleep)",done,"Nothing finished yet today.")}${todoCol}</div>`;
+  if(html===boardHtml)return;boardHtml=html;
+  keep($("board"),()=>{$("board").innerHTML=html;$("addText").value=val});
+  document.querySelectorAll("#board [data-id]").forEach(el=>el.onclick=()=>openChat(el.dataset.id));
   document.getElementById("addForm").onsubmit=e=>{e.preventDefault();const v=document.getElementById("addText").value.trim();if(v){document.getElementById("addText").value="";taskOp({op:"add",text:v})}};
   document.querySelectorAll("[data-toggle]").forEach(el=>el.onchange=()=>taskOp({op:"toggle",id:el.dataset.toggle}));
   document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{lastDeleted=S.tasks.find(t=>t.id===el.dataset.del);taskOp({op:"delete",id:el.dataset.del});toast("To-do deleted",true)});
 }
-async function taskOp(body){const r=await fetch("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});S.tasks=await r.json();renderBoard()}
-document.getElementById("undo").onclick=()=>{if(lastDeleted)taskOp({op:"restore",task:lastDeleted});lastDeleted=null;$("toast").style.display="none"};
+async function taskOp(body){const r=await fetch("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Office":"1"},body:JSON.stringify(body)});S.tasks=await r.json();renderBoard();if(body.op==="delete"&&document.activeElement===document.body)$("undo").focus()}
+document.getElementById("undo").onclick=()=>{if(lastDeleted)taskOp({op:"restore",task:lastDeleted});lastDeleted=null;$("toast").style.display="none";$("addText")?.focus()};
 
 const LOGC={live:["Live","var(--live)"],owner:["Owner","var(--owner)"],done:["Done","var(--sleep)"],next:["Next","var(--next)"],blocked:["Blocked","var(--blocked)"],note:["Note","var(--dim)"]};
 function renderLog(){
@@ -560,27 +570,27 @@ function renderLog(){
   const counts={};S.log.forEach(l=>counts[l.status]=(counts[l.status]||0)+1);
   const chips=["all",...Object.keys(LOGC).filter(k=>counts[k])].map(k=>`<button aria-pressed="${logFilter===k}" data-f="${k}">${k==="all"?"All":LOGC[k][0]} ${k==="all"?S.log.length:counts[k]}</button>`).join("");
   const items=S.log.filter(l=>logFilter==="all"||l.status===logFilter);
-  el.innerHTML=`<div class="chips">${chips}</div><div class="col" style="--c:var(--lamp)">${items.map(l=>`<div class="item"><div class="m">${esc(l.date)}</div><div><span class="pill" style="background:${LOGC[l.status][1]}">${LOGC[l.status][0]}</span></div><div><div class="t">${esc(l.title)}</div><div class="m">${esc(l.detail)}${l.sessions.length?", "+esc(l.sessions.join(", ")):""}</div></div></div>`).join("")}</div>`;
+  const html=`<div class="chips">${chips}</div><div class="col" style="--c:var(--lamp)">${items.map(l=>`<div class="item"><div class="m">${esc(l.date)}</div><div><span class="pill" style="background:${LOGC[l.status][1]}">${LOGC[l.status][0]}</span></div><div><div class="t">${esc(l.title)}</div><div class="m">${esc(l.detail)}${l.sessions.length?", "+esc(l.sessions.join(", ")):""}</div></div></div>`).join("")}</div>`;
+  if(html===logHtml)return;logHtml=html;keep(el,()=>{el.innerHTML=html});
   el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{logFilter=b.dataset.f;renderLog()});
 }
 function renderStats(){
   const el=$("stats");if(pressing)return;
-  if(!online){el.innerHTML='<span class="offline">Agent Office isn\'t running. Run the start script again.</span>';return}
-  const b=(g,c,t)=>`<button data-spot="${g}" aria-pressed="${spot===g}" title="Show only these"><i class="dot" style="background:${c}"></i><b>${S.agents.filter(a=>groupOf(a)===g).length}</b> ${t}</button>`;
-  const f=el.contains(document.activeElement)&&document.activeElement.dataset.spot;
-  el.innerHTML=b("busy","var(--busy)","working")+b("wait","var(--red)","need you")+b("free","var(--free)","free")+`<span class="tok"><b>${fmtTok(S.agents.reduce((n,a)=>n+(a.tokens?a.tokens.today:0)+(a.helperTokens?a.helperTokens.today:0),0))}</b> tokens today</span>`;
+  if(!online){const t="Agent Office isn't running. Run the start script again.";statsHtml="";el.innerHTML=`<span class="offline">${t}</span>`;tell(t);return}
+  const b=(g,c,t)=>`<button data-spot="${g}" aria-pressed="${spot===g}" title="Show only these"><i class="dot" style="background:${c}"></i><b>${S.agents.filter(a=>groupOf(a)===g).length}</b> <span>${t}</span></button>`;
+  const html=b("busy","var(--busy)","working")+b("wait","var(--red)","need you")+b("free","var(--free)","free")+`<span class="tok"><b>${fmtTok(S.agents.reduce((n,a)=>n+(a.tokens?a.tokens.today:0)+(a.helperTokens?a.helperTokens.today:0),0))}</b> tokens today</span>`;
+  if(html===statsHtml)return;statsHtml=html;keep(el,()=>{el.innerHTML=html});
   el.querySelectorAll("button").forEach(x=>x.onclick=()=>{spot=spot===x.dataset.spot?null:x.dataset.spot;if(open)closeChat();render()});
-  if(f)el.querySelector(`[data-spot="${f}"]`).focus();
 }
 $("find").oninput=()=>{find=$("find").value.trim().toLowerCase();render()};
 $("find").onkeydown=e=>{if(e.key==="Enter")$("rows").querySelector(".row")?.click();if(e.key==="Escape"){$("find").value="";$("find").oninput()}};
-document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();if(open)closeChat();$("find").focus()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&open&&e.target.tagName!=="SELECT"&&!e.isComposing)closeChat();if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();if(open)closeChat();$("find").focus()}});
 function render(){renderStats();if(open)renderThread();else renderList();if(tab==="day")renderDay();if(tab==="board"&&!pressing)renderBoard();if(tab==="log"&&!pressing)renderLog();draw()}
 
 // ---------------------------------------------------------------- loop
 async function poll(){
   last=Date.now();
-  try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;S=await r.json();settle(S.agents);online=loaded=true}
+  try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw 0;S=await r.json();settle(S.agents);if(!online)tell("Agent Office is running again");online=loaded=true}
   catch(e){online=false;renderStats();return}
   loadSprites();render();announce();if(open)loadChat();
 }
